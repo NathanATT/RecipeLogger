@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci --prefix recipe-frontend && npm ci --prefix Backend",
+  "buildCommand": "VITE_DEMO_MODE=${VITE_DEMO_MODE:-true} npm run build --prefix recipe-frontend",
+  "outputDirectory": "recipe-frontend/dist",
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

@@ -4,7 +4,7 @@ import type { ApiError } from '../types';
 import DetailedErrorToast from '../components/DetailedErrorToast'; // <-- IMPORT THE SHARED COMPONENT
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
+  baseURL: import.meta.env.VITE_API_URL || (import.meta.env.PROD ? '/api' : 'http://localhost:5000/api'),
 });
 
 // The local DetailedErrorToast component has been removed from this file.

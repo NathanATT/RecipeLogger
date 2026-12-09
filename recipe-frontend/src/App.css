@@ -176,3 +176,35 @@ body {
     margin-right: 0; 
   }
 }
+/* Demo mode note at the bottom of the sidebar */
+.demo-banner {
+  margin: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.demo-banner strong {
+  color: var(--accent-color);
+}
+
+.demo-banner p {
+  margin: 0.35rem 0 0.6rem;
+}
+
+.demo-banner button {
+  background: transparent;
+  color: var(--text-primary);
+  border: 1px solid var(--text-secondary);
+  border-radius: 6px;
+  padding: 0.3rem 0.6rem;
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+
+.demo-banner button:hover {
+  border-color: var(--accent-color);
+  color: var(--accent-color);
+}

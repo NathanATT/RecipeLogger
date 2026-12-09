@@ -78,6 +78,21 @@ Follow these instructions to get a copy of the project up and running on your lo
         ```
         The React application should now be running on `http://localhost:5173` (or another port specified by Vite).
 
+## Demo Mode & Vercel Deployment
+
+The app can run without a database. With `VITE_DEMO_MODE=true`, the frontend answers every `/api` call in the browser (`recipe-frontend/src/demo/`), seeded with sample recipes, ingredients and purchases. Each visitor's changes are saved in their own browser's localStorage, and **Reset demo data** in the sidebar restores the samples.
+
+Try it locally:
+```bash
+cd recipe-frontend
+VITE_DEMO_MODE=true npm run dev
+```
+
+The repo deploys to Vercel as one project (`vercel.json`): the Vite build is served as static files, and the Express API is served from `api/index.js` as a serverless function under `/api`. Demo mode is on by default there. To use a real database instead, set these Vercel environment variables and redeploy:
+
+* `VITE_DEMO_MODE=false`
+* `MONGO_URI=<your MongoDB connection string>` (allow Vercel's IPs in MongoDB Atlas network access)
+
 ## API Endpoints
 
 The backend provides the following RESTful API endpoints:

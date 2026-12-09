@@ -8,6 +8,8 @@ import IngredientsPage from './pages/IngredientsPage';
 import SettingsPage from './pages/SettingsPage';
 import RecipeDetailPage from './pages/RecipeDetailsPage';
 import PurchasesPage from './pages/PurchasesPage';
+import DemoBanner from './demo/DemoBanner';
+import { isDemoMode } from './demo/demoAdapter';
 import './App.css';
 import './styles/forms.css'
 
@@ -46,6 +48,7 @@ const App: React.FC = () => {
               </NavLink>
             </li>
           </ul>
+          {isDemoMode && <DemoBanner />}
         </nav>
         {/* Main Content Area */}
         <main className="main-content">
