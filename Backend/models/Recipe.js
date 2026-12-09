@@ -38,6 +38,10 @@ const recipeSchema = new Schema({
     required: true,
     trim: true
   },
+  description: {
+    type: String,
+    trim: true
+  },
   notes: {
     type: String,
     trim: true

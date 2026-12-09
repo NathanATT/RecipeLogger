@@ -6,16 +6,19 @@ import type {
   RecipeCost,
   CreateRecipeFromTextPayload,
   PurchasesResponse,
-  PurchaseQueryParams
+  PurchaseQueryParams,
+  AppSettings,
+  IngredientCategory
 } from '../types';
 
 const API_URL = import.meta.env.VITE_API_URL || (import.meta.env.PROD ? '/api' : 'http://localhost:5000/api');
 
 // --- Ingredient API Calls ---
 export const getIngredients = () => axios.get<Ingredient[]>(`${API_URL}/ingredients`);
-export const createIngredient = (ingredientData: { name: string; description?: string }) => 
+type IngredientInput = { name: string; description?: string; category?: IngredientCategory };
+export const createIngredient = (ingredientData: IngredientInput) => 
   axios.post<Ingredient>(`${API_URL}/ingredients`, ingredientData);
-export const updateIngredient = (id: string, ingredientData: { name: string; description?: string }) =>
+export const updateIngredient = (id: string, ingredientData: IngredientInput) =>
   axios.put<Ingredient>(`${API_URL}/ingredients/${id}`, ingredientData);
 export const deleteIngredient = (id: string) => 
   axios.delete(`${API_URL}/ingredients/${id}`);
@@ -42,6 +45,6 @@ export const getPurchases = (params: PurchaseQueryParams) =>
   axios.get<PurchasesResponse>(`${API_URL}/purchases`, { params });
 
 // --- Settings API Calls ---
-export const getSettings = () => axios.get<{ customToGramConversions: Record<string, number> }>(`${API_URL}/settings`);
-export const updateSettings = (settingsData: { customToGramConversions: Record<string, number> }) => 
+export const getSettings = () => axios.get<AppSettings>(`${API_URL}/settings`);
+export const updateSettings = (settingsData: Partial<AppSettings>) => 
   axios.put(`${API_URL}/settings`, settingsData);

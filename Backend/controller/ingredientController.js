@@ -58,7 +58,7 @@ module.exports = {
             }
             res.status(200).json({ message: 'Ingredient deleted successfully.' });
         } catch (error) {
-            res.status(500).json({ message: 'Error deleting ingredient.', error: error.message });
+            res.status(error.statusCode || 500).json({ message: 'Error deleting ingredient.', error: error.message });
         }
     }
 };

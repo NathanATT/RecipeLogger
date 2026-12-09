@@ -35,12 +35,19 @@ export interface Recipe {
 }
 
 /**
+ * Ingredients are priced per gram; packaging (boxes, bags, labels) is priced per piece.
+ */
+export type IngredientCategory = 'ingredient' | 'packaging';
+
+/**
  * Represents a master Ingredient document as stored in the database.
  */
 export interface Ingredient {
   _id: string;
   name: string;
   description?: string;
+  category?: IngredientCategory; // missing on older records means 'ingredient'
+  /** Price per gram for ingredients, price per piece for packaging. */
   latestPricePerGram: number;
   lastUpdated?: string;
   createdAt?: string;
@@ -124,19 +131,45 @@ export interface PurchaseQueryParams {
 }
 
 /**
+ * One recipe line's cost, in the same order as the recipe's groups and ingredients.
+ */
+export interface IngredientCostLine {
+    ingredientId: string;
+    name: string;
+    groupName: string;
+    groupIndex: number;
+    index: number;
+    category: IngredientCategory;
+    amount: number;
+    unit: string;
+    pricePerUnit: number;
+    hasPrice: boolean;
+    cost: number;
+}
+
+/**
  * Represents the data payload from the GET /api/recipes/:id/cost endpoint.
+ * Costs are for the recipe as written (its base servings).
  */
 export interface RecipeCost {
     _id: string;
     recipeName: string;
-    totalCost: number;
-    ingredientCosts: {
-        name: string;
-        cost: number;
-        amount: string;
-        calculatedAmount: string;
-        pricePerUnit: string;
-    }[];
+    servings?: number;
+    ingredientTotal: number;
+    packagingTotal: number;
+    totalCost: number; // ingredientTotal + packagingTotal
+    ingredientCosts: IngredientCostLine[];
+}
+
+/**
+ * Global settings from GET /api/settings.
+ */
+export interface AppSettings {
+  customToGramConversions: Record<string, number>;
+  /** Profit margin (% of selling price) the price analysis starts at. */
+  defaultProfitMargin: number;
+  /** Misc cost added to every recipe, as a % of its ingredient cost. */
+  miscCostPercent: number;
 }
 
 

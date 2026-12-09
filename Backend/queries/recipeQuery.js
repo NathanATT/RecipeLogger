@@ -1,7 +1,7 @@
 const Recipe = require('../models/Recipe');
 const Ingredient = require('../models/Ingredient');
 const mongoose = require('mongoose');
-const { convertToGrams } = require('../queries/unitConversionService')
+const { convertToPricingUnits } = require('../queries/unitConversionService')
 const { findOrCreateIngredient } = require('./ingredientQuery')
 
 // custom error handler
@@ -89,57 +89,66 @@ const deleteRecipeById = async (recipeId) => {
     }
 }
 
-// Function to calculate recipe cost 
+// Function to calculate recipe cost, split into ingredients and packaging.
+// ingredientCosts keeps the recipe's order (group by group) so the UI can line
+// each cost up with its ingredient row.
 const calculateRecipeCost = async (recipeId) => {
     const recipe = await Recipe.findById(recipeId).lean(); // .lean() for performance
     if (!recipe) throw new AppError('Recipe not found.', 404);
-    const ingre = recipe.ingredientGroups.map(igGroups => igGroups.ingredients);
-    const ingredientIds = [];
-    const recipeIngredients = [];
 
-    for (let i = 0; i < ingre.length; i++) {
-        for (let j = 0; j < ingre[i].length; j++) {
-            ingredientIds.push(ingre[i][j].ingredientId);
-            recipeIngredients.push(ingre[i][j]);
-        }
-    }
+    const lines = [];
+    (recipe.ingredientGroups || []).forEach((group, groupIndex) => {
+        (group.ingredients || []).forEach((ingredient, index) => {
+            lines.push({ group, groupIndex, index, ingredient });
+        });
+    });
 
+    const ingredientIds = lines.map(line => line.ingredient.ingredientId);
     const ingredientsData = await Ingredient.find({ '_id': { $in: ingredientIds } }).lean();
-    
     const ingredientMap = new Map(ingredientsData.map(ing => [ing._id.toString(), ing]));
 
-    let totalCost = 0;
+    let ingredientTotal = 0;
+    let packagingTotal = 0;
     const ingredientCosts = [];
 
-    await Promise.all(recipeIngredients.map(async (recipeIngredient) => {
+    for (const { group, groupIndex, index, ingredient: recipeIngredient } of lines) {
         const masterIngredient = ingredientMap.get(recipeIngredient.ingredientId.toString());
         if (!masterIngredient) throw new AppError(`Data for ingredient '${recipeIngredient.ingredientName}' not found.`, 404);
 
+        const category = masterIngredient.category || 'ingredient';
+        let units;
         try {
-        // Use the service to convert the recipe amount to grams
-        const amountInGrams = await convertToGrams(
-            recipeIngredient.amount,
-            recipeIngredient.unit
-        );
+            units = await convertToPricingUnits(recipeIngredient.amount, recipeIngredient.unit, category);
+        } catch (error) {
+            throw new AppError(`Could not calculate cost for ${masterIngredient.name}: ${error.message}`, 400);
+        }
 
-        const cost = amountInGrams * masterIngredient.latestPricePerGram;
-        
-        // We lock here to prevent race conditions when updating shared variables
-        totalCost += cost;
+        const cost = units * (masterIngredient.latestPricePerGram || 0);
+        if (category === 'packaging') packagingTotal += cost;
+        else ingredientTotal += cost;
+
         ingredientCosts.push({
+            ingredientId: recipeIngredient.ingredientId,
             name: recipeIngredient.ingredientName,
+            groupName: group.groupName,
+            groupIndex,
+            index,
+            category,
+            amount: recipeIngredient.amount,
+            unit: recipeIngredient.unit,
+            pricePerUnit: masterIngredient.latestPricePerGram || 0,
+            hasPrice: (masterIngredient.latestPricePerGram || 0) > 0,
             cost,
         });
-
-        } catch (error) {
-        throw new AppError(`Could not calculate cost for ${masterIngredient.name}: ${error.message}`, 400);
-        }
-    }));
+    }
 
     return {
         _id: recipe._id,
         recipeName: recipe.recipeName,
-        totalCost,
+        servings: recipe.servings,
+        ingredientTotal,
+        packagingTotal,
+        totalCost: ingredientTotal + packagingTotal,
         ingredientCosts,
     };
 };
@@ -198,7 +207,9 @@ const processTextIngredients = async (textIngredients) => {
       groups.push(currentGroup);
     }
 
-    const ingredientDoc = await findOrCreateIngredient(item.name);
+    // New items listed under a "Packaging" section are created as packaging.
+    const category = /^packag/i.test(currentGroup.groupName.trim()) ? 'packaging' : 'ingredient';
+    const ingredientDoc = await findOrCreateIngredient(item.name, category);
 
     currentGroup.ingredients.push({
       ingredientId: ingredientDoc._id,

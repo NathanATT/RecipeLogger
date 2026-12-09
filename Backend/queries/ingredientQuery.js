@@ -71,7 +71,7 @@ const deleteIngredient = async (ingredientId) => {
     try {
 
         // Check if the ingredient is used in any recipes
-        const recipesUsingIngredient = await Recipe.find({ ingredients: { $elemMatch: { ingredientId } } });
+        const recipesUsingIngredient = await Recipe.find({ 'ingredientGroups.ingredients.ingredientId': ingredientId });
         if (recipesUsingIngredient.length > 0) {
             throw new AppError('Cannot delete ingredient as it is used in one or more recipes.', 400);
         }
@@ -92,21 +92,22 @@ const deleteIngredient = async (ingredientId) => {
 }
 
 // Function to find or create an ingredient 
-const findOrCreateIngredient = async (name) => {
+const findOrCreateIngredient = async (name, category = 'ingredient') => {
     const ingredientName = name.trim();
     if (!ingredientName) {
         throw new AppError('Ingredient name cannot be empty', 400)
     }
 
+    const escaped = ingredientName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const existingIngredient = await Ingredient.findOne({
-        name: { $regex: new RegExp(`^${ingredientName}$`, 'i') }
+        name: { $regex: new RegExp(`^${escaped}$`, 'i') }
     })
 
     if (existingIngredient){
         return existingIngredient
     }
 
-    const newIngredient = new Ingredient({name: ingredientName});
+    const newIngredient = new Ingredient({ name: ingredientName, category });
     await newIngredient.save();
     return newIngredient;
 }

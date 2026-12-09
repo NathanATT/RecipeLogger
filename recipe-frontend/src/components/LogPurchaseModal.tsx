@@ -50,6 +50,12 @@ const LogPurchaseModal: React.FC<LogPurchaseModalProps> = ({
     }
   }, [isOpen, initialIngredientId]);
 
+  const selectedIngredient = allIngredients.find(ing => ing._id === purchaseForm.ingredientId);
+  const isPackaging = selectedIngredient?.category === 'packaging';
+  // Packaging is bought and priced by the piece.
+  const unitOptions = isPackaging ? ['pcs'] : availableUnits.filter(u => u !== 'pcs');
+  const unit = isPackaging ? 'pcs' : purchaseForm.unit === 'pcs' ? 'kg' : purchaseForm.unit;
+
   const handleFormChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setPurchaseForm(prev => ({ ...prev, [e.target.name]: e.target.value }));
   };
@@ -70,7 +76,7 @@ const LogPurchaseModal: React.FC<LogPurchaseModalProps> = ({
         ingredientId: purchaseForm.ingredientId,
         price: parseFloat(purchaseForm.price),
         quantityPurchased: parseFloat(purchaseForm.quantity),
-        purchaseUnit: purchaseForm.unit,
+        purchaseUnit: unit,
       });
       onSuccess(); 
       onClose();   
@@ -95,7 +101,7 @@ const LogPurchaseModal: React.FC<LogPurchaseModalProps> = ({
           {error && <div className="error-message form-feedback">{error}</div>}
           
           <div className="form-group">
-            <label htmlFor="ingredientId">Ingredient</label>
+            <label htmlFor="ingredientId">Ingredient or packaging</label>
             <select
               id="ingredientId"
               name="ingredientId"
@@ -108,7 +114,7 @@ const LogPurchaseModal: React.FC<LogPurchaseModalProps> = ({
             >
               <option value="" disabled>Select an ingredient...</option>
               {allIngredients.map(ing => (
-                <option key={ing._id} value={ing._id}>{ing.name}</option>
+                <option key={ing._id} value={ing._id}>{ing.name}{ing.category === 'packaging' ? ' (packaging)' : ''}</option>
               ))}
             </select>
           </div>
@@ -129,8 +135,8 @@ const LogPurchaseModal: React.FC<LogPurchaseModalProps> = ({
 
             <div className="form-group">
               <label htmlFor="unit">Purchase Unit</label>
-              <select id="unit" name="unit" className="form-select" value={purchaseForm.unit} onChange={handleFormChange}>
-                {availableUnits.map(unitOption => (
+              <select id="unit" name="unit" className="form-select" value={unit} onChange={handleFormChange}>
+                {unitOptions.map(unitOption => (
                   <option key={unitOption} value={unitOption}>{unitOption}</option>
                 ))}
               </select>

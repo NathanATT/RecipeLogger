@@ -16,7 +16,8 @@ export const getValidUnits = async (): Promise<Set<string>> => {
 
     const standardMassUnits = convert().possibilities('mass');
     //const standardVolumeUnits = convert().possibilities('volume');
-    const allUnits = [...customUnits, ...standardMassUnits].map(u => u.toLowerCase());
+    // 'pcs' is the unit for packaging, which is counted rather than weighed.
+    const allUnits = [...customUnits, ...standardMassUnits, 'pcs'].map(u => u.toLowerCase());
     validUnitsSet = new Set(allUnits);
     return validUnitsSet;
 };
