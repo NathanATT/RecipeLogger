@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import './SearchableReferenceTable.css'; 
-import { FaSearch } from 'react-icons/fa';
+import { LuSearch } from 'react-icons/lu';
 
 interface SearchableReferenceTableProps {
   title: string;
@@ -29,7 +29,7 @@ const SearchableReferenceTable: React.FC<SearchableReferenceTableProps> = ({
     <div className="reference-table-container">
       <h4>{title}</h4>
       <div className="search-bar-wrapper">
-        <FaSearch className="search-icon" />
+        <LuSearch className="search-icon" />
         <input
           type="text"
           className="search-input"

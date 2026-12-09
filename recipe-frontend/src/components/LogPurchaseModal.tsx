@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import * as api from '../api/apiService';
 import * as validationService from '../services/validationService';
 import type { Ingredient } from '../types';
-import { FaTimes, FaDollarSign, FaSave } from 'react-icons/fa';
+import { LuX, LuDollarSign, LuSave } from 'react-icons/lu';
 // import './LogPurchaseModal.css'; 
 
 
@@ -89,7 +89,7 @@ const LogPurchaseModal: React.FC<LogPurchaseModalProps> = ({
   return (
     <div className="modal-overlay">
       <div className="modal-content">
-        <button className="modal-close-button" onClick={onClose}><FaTimes /></button>
+        <button className="modal-close-button" onClick={onClose} aria-label="Close"><LuX /></button>
         <h2>Log New Purchase</h2>
         <form onSubmit={handleSubmit}>
           {error && <div className="error-message form-feedback">{error}</div>}
@@ -116,27 +116,29 @@ const LogPurchaseModal: React.FC<LogPurchaseModalProps> = ({
           <div className="form-group">
             <label htmlFor="price">Total Price Paid</label>
             <div className="input-with-icon">
-              <FaDollarSign className="input-icon" />
+              <LuDollarSign className="input-icon" />
               <input id="price" name="price" type="number" step="0.01" className="form-input" placeholder="e.g., 10.50" value={purchaseForm.price} onChange={handleFormChange} required />
             </div>
           </div>
 
-          <div className="form-group">
-            <label htmlFor="quantity">Quantity Purchased</label>
-            <input id="quantity" name="quantity" type="number" step="0.01" className="form-input" placeholder="e.g., 5" value={purchaseForm.quantity} onChange={handleFormChange} required />
-          </div>
+          <div className="form-row">
+            <div className="form-group">
+              <label htmlFor="quantity">Quantity Purchased</label>
+              <input id="quantity" name="quantity" type="number" step="0.01" className="form-input" placeholder="e.g., 5" value={purchaseForm.quantity} onChange={handleFormChange} required />
+            </div>
 
-          <div className="form-group">
-            <label htmlFor="unit">Purchase Unit</label>
-            <select id="unit" name="unit" className="form-select" value={purchaseForm.unit} onChange={handleFormChange}>
-              {availableUnits.map(unitOption => (
-                <option key={unitOption} value={unitOption}>{unitOption}</option>
-              ))}
-            </select>
+            <div className="form-group">
+              <label htmlFor="unit">Purchase Unit</label>
+              <select id="unit" name="unit" className="form-select" value={purchaseForm.unit} onChange={handleFormChange}>
+                {availableUnits.map(unitOption => (
+                  <option key={unitOption} value={unitOption}>{unitOption}</option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <button type="submit" className="submit-button" disabled={isSubmitting}>
-            {isSubmitting ? 'Saving...' : <><FaSave /> Save Purchase</>}
+            {isSubmitting ? 'Saving...' : <><LuSave /> Save Purchase</>}
           </button>
         </form>
       </div>

@@ -4,7 +4,7 @@ import * as api from '../api/apiService';
 import type { Recipe, RecipeCost } from '../types';
 import RecipeFormModal from '../components/RecipeFormModal';
 import './RecipePage.css';
-import { FaPlus, FaDollarSign, FaTimes, FaEdit, FaTrash } from 'react-icons/fa';
+import { LuPlus, LuDollarSign, LuX, LuPencil, LuTrash2, LuEye, LuUsers, LuChefHat } from 'react-icons/lu';
 import { Link } from 'react-router-dom';
 
 interface ApiError {
@@ -88,35 +88,56 @@ const RecipesPage: React.FC = () => {
 
   
   // Extra loading and errors
-  if (isLoading) return <div className="loading-spinner">Loading...</div>;
+  if (isLoading) return <div className="loading-spinner">Loading recipes...</div>;
   if (error && !modal.mode) return <div className="error-message page-error">{error}</div>;
 
-return (
+  const costData = modal.mode === 'cost' && modal.data && 'totalCost' in modal.data ? modal.data : null;
+
+  return (
     <div className="page-container">
-      <header className="page-header">
-        <h1>My Recipes</h1>
-        <button className="action-button" onClick={() => handleOpenFormModal()}>
-          <FaPlus /> Create Recipe
-        </button>
-      </header>
-      {error && !modal.mode && <div className="error-message page-error">{error}</div>}
+      <section className="recipes-hero">
+        <div className="recipes-hero-text">
+          <h1>Your Recipes</h1>
+          <p>Create, manage, and cost your recipes with ease</p>
+          <button className="btn btn-primary" onClick={() => handleOpenFormModal()}>
+            <LuPlus /> New Recipe
+          </button>
+        </div>
+        <span className="hero-circle hero-circle-green" aria-hidden="true" />
+        <span className="hero-circle hero-circle-orange" aria-hidden="true" />
+      </section>
 
-      <div className="recipe-grid">
-        {recipes.map(recipe => (
-          <div key={recipe._id} className="recipe-card">
-            <h3>{recipe.recipeName}</h3>
-            <p>{recipe.description || 'No description provided.'}</p>
-            <div className="card-actions">
-              <Link to={`/recipe/${recipe._id}`} className="action-link-button">View & Cost</Link>
-              <button className="icon-button" title="Edit" onClick={() => handleOpenFormModal(recipe)}><FaEdit/></button>
-              <button className="icon-button" title="Quick Cost" onClick={() => handleCalculateCost(recipe._id)}><FaDollarSign/></button>
-              <button className="icon-button delete" title="Delete" onClick={() => handleDeleteRecipe(recipe._id)}><FaTrash/></button>
-            </div>
-          </div>
-        ))}
-      </div>
+      {recipes.length === 0 ? (
+        <div className="card empty-state">
+          <span className="icon-tile lg"><LuChefHat /></span>
+          <h3>No recipes yet</h3>
+          <p>Paste an ingredient list to create your first recipe.</p>
+        </div>
+      ) : (
+        <div className="recipe-grid">
+          {recipes.map(recipe => (
+            <article key={recipe._id} className="recipe-card">
+              <span className="icon-tile lg"><LuChefHat /></span>
+              <h3>{recipe.recipeName}</h3>
+              <p className="recipe-card-description">{recipe.description || 'No description provided.'}</p>
+              {recipe.servings ? (
+                <p className="recipe-card-meta"><LuUsers /> {recipe.servings} servings</p>
+              ) : null}
+              <div className="card-actions">
+                <Link to={`/recipe/${recipe._id}`} className="btn btn-soft btn-sm">
+                  <LuEye /> View Details
+                </Link>
+                <div className="card-icon-actions">
+                  <button className="icon-button" title="Edit" aria-label={`Edit ${recipe.recipeName}`} onClick={() => handleOpenFormModal(recipe)}><LuPencil /></button>
+                  <button className="icon-button" title="Quick Cost" aria-label={`Quick cost for ${recipe.recipeName}`} onClick={() => handleCalculateCost(recipe._id)}><LuDollarSign /></button>
+                  <button className="icon-button delete" title="Delete" aria-label={`Delete ${recipe.recipeName}`} onClick={() => handleDeleteRecipe(recipe._id)}><LuTrash2 /></button>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
 
-      {/* --- MODAL SECTION --- */}
       {/* --- Create/Edit Recipe Modal --- */}
       <RecipeFormModal 
         isOpen={modal.mode === 'form'}
@@ -124,25 +145,25 @@ return (
         onSuccess={loadData}
         initialRecipeData={modal.data as Recipe | null}
       />
+
       {/* --- Recipe Cost Modal --- */}
-      {modal.mode === 'cost' && modal.data && (
-        <div className="modal-overlay">
-          <div className="modal-content">
-            <button className="modal-close-button" onClick={handleCloseModal}><FaTimes /></button>
-            {'totalCost' in modal.data && (
-              <>
-                <h2>Cost for {modal.data.recipeName}</h2>
-                <h3 className="total-cost">Total Cost: ${modal.data.totalCost.toFixed(2)}</h3>
-                <ul className="cost-breakdown">
-                    {modal.data.ingredientCosts.map((item, index) => (
-                        <li key={index}>
-                            <span>{item.name}</span>
-                            <span>${item.cost.toFixed(2)}</span>
-                        </li>
-                    ))}
-                </ul>
-              </>
-            )}
+      {costData && (
+        <div className="modal-overlay" onClick={handleCloseModal}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <button className="modal-close-button" onClick={handleCloseModal} aria-label="Close"><LuX /></button>
+            <h2>Cost for {costData.recipeName}</h2>
+            <div className="cost-total">
+              <span>Total cost</span>
+              <strong>${costData.totalCost.toFixed(2)}</strong>
+            </div>
+            <ul className="cost-breakdown">
+              {costData.ingredientCosts.map((item, index) => (
+                <li key={index}>
+                  <span>{item.name}</span>
+                  <span>${item.cost.toFixed(2)}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       )}

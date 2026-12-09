@@ -2,7 +2,7 @@ import React, { useState, useEffect} from 'react';
 import type { FormEvent } from 'react'
 import * as api from '../api/apiService';
 import './SettingsPage.css'; 
-import { FaSave, FaPlus, FaTrash } from 'react-icons/fa';
+import { LuSave, LuPlus, LuTrash2, LuSettings } from 'react-icons/lu';
 
 // Use a more convenient array format for state management in the UI
 type ConversionRule = {
@@ -83,62 +83,74 @@ const SettingsPage: React.FC = () => {
     }
   };
 
-  if (isLoading) return <div className="loading-spinner">Loading Settings...</div>;
+  if (isLoading) return <div className="loading-spinner">Loading settings...</div>;
 
   return (
     <div className="page-container settings-page-container">
       <header className="page-header">
-        <h1>Global Conversion Settings</h1>
+        <div>
+          <h1>Settings</h1>
+          <p className="page-subtitle">Define custom unit-to-gram conversions for density-based measurements</p>
+        </div>
       </header>
 
-      <p className="settings-description">
-        Define custom conversions from common units (like cups, tablespoons) to grams. These rules will be used across all recipes to ensure accurate cost calculations.
-      </p>
+      <form className="card card-padded settings-card" onSubmit={handleSaveChanges}>
+        <h2 className="card-title"><LuSettings /> Custom Conversions</h2>
+        <p className="settings-description">
+          Map custom units to their gram equivalent (e.g., "cup" of flour = 120g). These rules are used across all recipes for cost calculations.
+        </p>
 
-      <form className="settings-form" onSubmit={handleSaveChanges}>
-        <div className="settings-table-header">
-          <span>Unit Name (e.g., cup, tbsp)</span>
-          <span>Equivalent in Grams (g)</span>
-          <span>Action</span>
-        </div>
         <div className="settings-rules-list">
+          {conversions.length === 0 && (
+            <p className="settings-empty">No custom conversions yet. Add a rule to get started.</p>
+          )}
           {conversions.map((rule, index) => (
             <div key={index} className="settings-rule-row">
               <input
                 type="text"
                 className="form-input" 
-                placeholder="e.g., cup"
+                placeholder="Unit name, e.g. cup"
+                aria-label="Unit name"
                 value={rule.unit}
                 onChange={(e) => handleRuleChange(index, 'unit', e.target.value)}
                 required
               />
+              <span className="rule-equals" aria-hidden="true">=</span>
               <input
                 type="number"
                 step="0.01"
-                className="form-input" 
-                placeholder="e.g., 240"
+                className="form-input rule-grams" 
+                placeholder="240"
+                aria-label="Grams"
                 value={rule.grams || ''}
                 onChange={(e) => handleRuleChange(index, 'grams', e.target.value)}
                 required
               />
-              <button type="button" className="delete-rule-btn" onClick={() => removeConversionRule(index)}>
-                <FaTrash />
+              <span className="rule-unit" aria-hidden="true">g</span>
+              <button
+                type="button"
+                className="icon-button delete"
+                title="Remove rule"
+                aria-label={`Remove ${rule.unit || 'rule'}`}
+                onClick={() => removeConversionRule(index)}
+              >
+                <LuTrash2 />
               </button>
             </div>
           ))}
         </div>
 
-        <div className="form-actions">
-          <button type="button" className="add-rule-btn" onClick={addConversionRule}>
-            <FaPlus /> Add New Rule
+        {error && <div className="error-message">{error}</div>}
+        {successMessage && <div className="success-message">{successMessage}</div>}
+
+        <div className="settings-actions">
+          <button type="button" className="btn btn-ghost" onClick={addConversionRule}>
+            <LuPlus /> Add Rule
           </button>
-          <button type="submit" className="save-settings-btn">
-            <FaSave /> Save Changes
+          <button type="submit" className="btn btn-primary">
+            <LuSave /> Save Settings
           </button>
         </div>
-        
-        {error && <div className="error-message form-feedback">{error}</div>}
-        {successMessage && <div className="success-message form-feedback">{successMessage}</div>}
       </form>
     </div>
   );

@@ -26,7 +26,7 @@ export const ErrorProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   return (
     <ErrorContext.Provider value={value}>
       {children}
-      <ToastContainer theme="dark" />
+      <ToastContainer theme="light" />
     </ErrorContext.Provider>
   );
 };

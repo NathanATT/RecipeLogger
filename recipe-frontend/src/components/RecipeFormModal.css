@@ -1,21 +1,24 @@
 .modal-content.recipe-form-modal-content {
-  max-width: 1200px; /* Force the wider layout */
-  width: 90%;
-  height: 90vh; /* Force the taller layout */
+  max-width: 1100px;
+  height: min(860px, calc(100vh - 3rem));
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
-/* --- Two-Column Grid --- */
+.recipe-form-modal-content h2 {
+  margin-bottom: 1.25rem;
+}
+
+/* --- Two-column layout --- */
 .recipe-form-grid {
   display: grid;
-  grid-template-columns: 2fr 1fr; 
-  margin-top: 1.5rem;
-  flex-grow: 1;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 1.5rem;
+  flex: 1;
   min-height: 0;
 }
 
-/* --- Column 1: The Main Form --- */
 .recipe-form-main {
   display: flex;
   flex-direction: column;
@@ -23,62 +26,72 @@
 }
 
 .form-scroll-content {
-  flex-grow: 1; /* This container will take up the space */
-  overflow-y: auto;
+  flex: 1;
   min-height: 0;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: auto;
-  padding: 0.25rem 1rem 0.25rem 0.25rem; /* Space for the scrollbar */
+  padding: 0.25rem 0.75rem 0.25rem 0.25rem;
 }
 
+.recipe-name-row {
+  grid-template-columns: 1fr 140px;
+}
 
 .form-scroll-content .ingredients-group {
-  flex-grow: 1;
+  flex: 1;
   display: flex;
   flex-direction: column;
+  min-height: 220px;
 }
 
 .form-scroll-content .ingredients-group .form-textarea {
-  flex-grow: 1;
+  flex: 1;
+  min-height: 180px;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85rem;
 }
 
-/* The submit button is now outside the scrollable area, always visible */
 .recipe-form-main .submit-button {
   flex-shrink: 0;
   margin-top: 1rem;
-  width: 100%; /* Make the button full-width */
 }
 
-/* --- Column 2: The Reference Sidebar --- */
+/* --- Reference sidebar --- */
 .reference-sidebar {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1rem;
   min-height: 0;
 }
 
-/* Tell the two reference tables how to share the space in the sidebar */
 .reference-sidebar > div {
-  flex-basis: 50%;
+  flex: 1 1 50%;
   min-height: 0;
-  display: flex;
-  flex-direction: column;
 }
 
-/* --- Responsive Behavior --- */
-@media (max-width: 950px) {
+@media (max-width: 900px) {
+  .modal-content.recipe-form-modal-content {
+    height: calc(100vh - 3rem);
+    overflow-y: auto;
+  }
+
   .recipe-form-grid {
     grid-template-columns: 1fr;
-    overflow-y: auto;
   }
 
   .reference-sidebar {
     flex-direction: row;
-    min-height: 300px;
+    min-height: 280px;
   }
-  
-  .reference-sidebar > div {
-    flex-basis: 50%;
+}
+
+@media (max-width: 520px) {
+  .recipe-name-row {
+    grid-template-columns: 1fr;
+  }
+
+  .reference-sidebar {
+    flex-direction: column;
   }
 }

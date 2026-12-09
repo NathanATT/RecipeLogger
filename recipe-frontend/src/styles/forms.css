@@ -1,39 +1,49 @@
-/* --- For proper input box scaling --- */
-.form-input,
-.form-select,
-.form-textarea,
-.recipe-form,
-.modal-content input,
-.modal-content select,
-.modal-content textarea {
-  box-sizing: border-box;
-}
-
-/* --- Base Input and Select Styles --- */
+/* --- Inputs, selects, textareas --- */
 .form-input,
 .form-select,
 .form-textarea {
-  width: 100%; 
-  padding: 0.85rem 1rem;
-  background-color: var(--secondary-bg);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  color: var(--text-primary);
-  font-size: 1rem;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-  resize: vertical; /* Allow vertical resizing for textareas */
-  field-sizing: content;
+  width: 100%;
+  padding: 0.75rem 1rem;
+  background-color: var(--surface-muted);
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: var(--ink);
+  font-size: 0.92rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.form-textarea {
+  resize: vertical;
+  min-height: 90px;
+  line-height: 1.5;
+}
+
+.form-input::placeholder,
+.form-textarea::placeholder {
+  color: var(--faint);
+}
+
+.form-input:hover,
+.form-select:hover,
+.form-textarea:hover {
+  background-color: #f0f1ee;
 }
 
 .form-input:focus,
 .form-select:focus,
 .form-textarea:focus {
   outline: none;
-  border-color: var(--accent-color);
-  box-shadow: 0 0 0 3px rgba(233, 69, 96, 0.3); 
+  background-color: var(--surface);
+  border-color: var(--green);
+  box-shadow: 0 0 0 4px rgba(63, 157, 90, 0.14);
 }
 
-/* --- Input with Icon --- */
+.form-select:disabled {
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+
+/* --- Input with a leading icon --- */
 .input-with-icon {
   position: relative;
   display: flex;
@@ -43,37 +53,88 @@
 .input-with-icon .input-icon {
   position: absolute;
   left: 1rem;
-  color: var(--text-secondary);
-  pointer-events: none; /* Make sure the icon isn't clickable */
+  color: var(--faint);
+  pointer-events: none;
 }
 
 .input-with-icon .form-input {
-  padding-left: 3rem; /* Add space for the icon */
+  padding-left: 2.5rem;
 }
 
-
-/* --- Select Dropdown Specifics --- */
+/* --- Select arrow --- */
 .form-select {
-  -webkit-appearance: none; 
-  -moz-appearance: none;    /* Remove default arrow on Firefox */
   appearance: none;
-  background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23a0a0a0%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.4-12.8z%22/%3E%3C/svg%3E');
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 1rem center;
-  background-size: .65em auto;
-  padding-right: 2.5rem; /* Make space for the custom arrow */
+  background-position: right 0.9rem center;
+  padding-right: 2.5rem;
 }
 
-
-/* --- General Form Grouping --- */
+/* --- Groups and labels --- */
 .form-group {
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.25rem;
 }
 
 .form-group label {
   display: block;
-  margin-bottom: 0.5rem;
-  color: var(--text-secondary);
-  font-weight: bold;
-  font-size: 0.9rem;
+  margin-bottom: 0.45rem;
+  color: var(--ink);
+  font-weight: 500;
+  font-size: 0.85rem;
+}
+
+.form-hint {
+  margin: -0.15rem 0 0.6rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.form-hint code {
+  background: var(--surface-muted);
+  padding: 0.05rem 0.35rem;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  color: var(--ink);
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+/* Main submit button inside forms */
+.submit-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  margin-top: 0.5rem;
+  padding: 0.85rem 1.25rem;
+  border: none;
+  border-radius: 12px;
+  background: var(--orange);
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(240, 138, 44, 0.28);
+  transition: background-color 0.15s ease;
+}
+
+.submit-button:hover:not(:disabled) {
+  background: var(--orange-dark);
+}
+
+.submit-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 520px) {
+  .form-row {
+    grid-template-columns: 1fr;
+  }
 }

@@ -6,7 +6,7 @@ import { parseIngredientsFromText, type ParsedItem } from '../utils/recipeParser
 import { transformIngredientsToText } from '../utils/recipeTransformer';
 import SearchableReferenceTable from './SearchableReferenceTable';
 import * as validationService from '../services/validationService';
-import { FaTimes, FaSave } from 'react-icons/fa';
+import { LuX, LuSave } from 'react-icons/lu';
 import './RecipeFormModal.css';
 
 interface RecipeFormModalProps {
@@ -142,7 +142,7 @@ const RecipeFormModal: React.FC<RecipeFormModalProps> = ({
 return (
     <div className="modal-overlay">
       <div className="modal-content recipe-form-modal-content">
-        <button className="modal-close-button" onClick={onClose}><FaTimes /></button>
+        <button className="modal-close-button" onClick={onClose} aria-label="Close"><LuX /></button>
         <h2>{initialRecipeData ? 'Edit Recipe' : 'Create New Recipe'}</h2>
 
         <div className="recipe-form-grid">
@@ -157,30 +157,31 @@ return (
                 
                 {/* --- THIS IS THE NEW WRAPPER --- */}
                 <div className="form-scroll-content">
-                  <div className="form-group">
-                    <label htmlFor="recipeName">Recipe Name</label>
-                    <input id="recipeName" name="recipeName" className="form-input" value={formState.recipeName} onChange={handleInputChange} required />
-                  </div>
-
-                  <div className="form-group">
-                    <label htmlFor="servings">Servings</label>
-                    <input id="servings" name="servings" type="number" min="1" className="form-input" value={formState.servings} onChange={handleInputChange} />
+                  <div className="form-row recipe-name-row">
+                    <div className="form-group">
+                      <label htmlFor="recipeName">Recipe Name</label>
+                      <input id="recipeName" name="recipeName" className="form-input" placeholder="e.g., Banana Bread" value={formState.recipeName} onChange={handleInputChange} required />
+                    </div>
+                    <div className="form-group">
+                      <label htmlFor="servings">Servings</label>
+                      <input id="servings" name="servings" type="number" min="1" className="form-input" value={formState.servings} onChange={handleInputChange} />
+                    </div>
                   </div>
 
                   <div className="form-group">
                     <label htmlFor="description">Description (Optional)</label>
-                    <textarea id="description" name="description" className="form-textarea" rows={3} value={formState.description} onChange={handleInputChange} />
+                    <textarea id="description" name="description" className="form-textarea" rows={2} value={formState.description} onChange={handleInputChange} />
                   </div>
 
                   <div className="form-group">
                     <label htmlFor="instructions">Instructions (Optional)</label>
-                    <textarea id="instructions" name="instructions" className="form-textarea" rows={5} value={formState.instructions} onChange={handleInputChange} />
+                    <textarea id="instructions" name="instructions" className="form-textarea" rows={3} value={formState.instructions} onChange={handleInputChange} />
                   </div>
 
                   <div className="form-group ingredients-group">
                     <label htmlFor="ingredientsText">Ingredients</label>
-                    <p className="settings-description">
-                      Use <strong>- Group Name</strong> for sections. Then list ingredients: <strong>name amount unit</strong>
+                    <p className="form-hint">
+                      Start a section with <code>- Group Name</code>, then one ingredient per line: <code>name amount unit</code>
                     </p>
                     <textarea
                       id="ingredientsText"
@@ -196,7 +197,7 @@ return (
                 {/* --- END OF NEW WRAPPER --- */}
 
                 <button type="submit" className="submit-button" disabled={isSubmitting}>
-                  {isSubmitting ? 'Saving...' : <><FaSave /> Save Changes</>}
+                  {isSubmitting ? 'Saving...' : <><LuSave /> {initialRecipeData ? 'Save Changes' : 'Create Recipe'}</>}
                 </button>
               </>
             )}

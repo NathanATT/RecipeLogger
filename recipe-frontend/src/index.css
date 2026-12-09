@@ -1,38 +1,79 @@
-/* src/index.css (Corrected) */
-
-/* Define the base font and colors for the entire application */
+/* --- Design tokens & base reset --- */
 :root {
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+  --green: #3f9d5a;
+  --green-dark: #2f7d46;
+  --green-soft: #eaf5ec;
+  --green-softer: #f3f9f4;
+  --orange: #f08a2c;
+  --orange-dark: #dc7417;
+  --orange-soft: #fdf0e2;
+  --red: #dc4c4c;
+  --red-soft: #fdecec;
+
+  --ink: #1f2a24;
+  --text: #374151;
+  --muted: #6b7280;
+  --faint: #9ca3af;
+  --border: #eceee9;
+  --surface: #ffffff;
+  --surface-muted: #f5f6f4;
+  --page-bg: #ffffff;
+
+  --radius-sm: 10px;
+  --radius: 14px;
+  --radius-lg: 22px;
+  --shadow-sm: 0 1px 2px rgba(31, 42, 36, 0.04);
+  --shadow: 0 6px 24px rgba(31, 42, 36, 0.06);
+  --shadow-lg: 0 24px 60px rgba(31, 42, 36, 0.18);
+
+  --header-height: 64px;
+  --content-width: 1280px;
+
+  font-family: 'Poppins', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.5;
   font-weight: 400;
-
-  color-scheme: dark; /* We are building a dark-themed app */
+  color: var(--text);
+  background-color: var(--page-bg);
+  color-scheme: light;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* 
-  THIS IS THE KEY FIX: 
-  Remove all layout properties from the body and root.
-  The body should just be a simple block container.
-*/
-body {
-  margin: 0;
-  padding: 0;
-  /* The background color will be controlled by App.css */
-}
-
-#root {
-  /* Ensure the root element takes up the full viewport height */
-  min-height: 100vh;
-  width: 100%;
-}
-
-/* A simple reset for box-sizing is always a good idea */
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--page-bg);
+}
+
+#root {
+  min-height: 100vh;
+  width: 100%;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+.mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }

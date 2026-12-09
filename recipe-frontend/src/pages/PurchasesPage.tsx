@@ -5,7 +5,7 @@ import type { PurchaseQueryParams , Ingredient } from '../types';
 import LogPurchaseModal from '../components/LogPurchaseModal';
 import { useDebounce } from '../hooks/useDebounce';
 import './PurchasesPage.css';
-import { FaSort, FaSortUp, FaSortDown, FaPlus } from 'react-icons/fa';
+import { LuArrowUpDown, LuArrowUp, LuArrowDown, LuPlus, LuSearch, LuCalendar, LuShoppingCart, LuChevronLeft, LuChevronRight } from 'react-icons/lu';
 import { formatNumberWithCommas } from '../utils/utilities';
 
 
@@ -145,37 +145,43 @@ const PurchasesPage: React.FC = () => {
   
   const renderSortIcon = (column: string) => {
     if (queryParams.sortBy !== column) {
-      return <FaSort className="sort-icon" />;
+      return <LuArrowUpDown className="sort-icon" />;
     }
     if (queryParams.order === 'asc') {
-      return <FaSortUp className="sort-icon active" />;
+      return <LuArrowUp className="sort-icon active" />;
     }
-    return <FaSortDown className="sort-icon active" />;
+    return <LuArrowDown className="sort-icon active" />;
   };
 
 return (
     <div className="page-container purchases-page-container">
       <header className="page-header">
-        <h1>Purchase History</h1>
-        <button className="action-button" onClick={handleOpenPurchaseModal}>
-          <FaPlus /> Log New Purchase
+        <div>
+          <h1>Purchases</h1>
+          <p className="page-subtitle">Track ingredient purchases and price history</p>
+        </div>
+        <button className="btn btn-primary" onClick={handleOpenPurchaseModal}>
+          <LuPlus /> Log Purchase
         </button>
       </header>
-      <div className="filters-container">
-        <div className="form-group search-filter">
-          <label htmlFor="search">Filter by Ingredient</label>
+
+      <div className="card filter-card">
+        <div className="search-field">
+          <LuSearch />
           <input 
             id="search"
             type="text" 
             name="search"
-            placeholder="e.g., flour, sugar..." 
+            placeholder="Filter by ingredient..." 
+            aria-label="Filter by ingredient"
             className="form-input"
             value={queryParams.search}
             onChange={handleFilterChange}
           />
         </div>
-        <div className="form-group">
-          <label htmlFor="startDate">Start Date</label>
+        <label className="date-field">
+          <LuCalendar />
+          <span>From</span>
           <input 
             id="startDate"
             type="date"
@@ -184,9 +190,10 @@ return (
             value={queryParams.startDate}
             onChange={handleFilterChange}
           />
-        </div>
-        <div className="form-group">
-          <label htmlFor="endDate">End Date</label>
+        </label>
+        <label className="date-field">
+          <LuCalendar />
+          <span>To</span>
           <input 
             id="endDate"
             type="date"
@@ -195,77 +202,78 @@ return (
             value={queryParams.endDate}
             onChange={handleFilterChange}
           />
-        </div>
+        </label>
       </div>
 
-      <div className="table-container">
-        <table className="styled-table">
-          <thead>
-            <tr>
-              <th data-sortable="true" onClick={() => handleSort('ingredientId.name')}>
-                Ingredient {renderSortIcon('ingredientId.name')}
-              </th>
-              <th data-sortable="true" onClick={() => handleSort('price')}>
-                Price {renderSortIcon('price')}
-              </th>
-              <th>Quantity</th>
-              <th data-sortable="true" onClick={() => handleSort('purchaseDate')}>
-                Date {renderSortIcon('purchaseDate')}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {isLoading ? (
-
+      <div className="table-card">
+        <div className="table-scroll">
+          <table className="data-table purchases-table">
+            <thead>
               <tr>
-                <td colSpan={4} className="loading-row">
-                    <div className="loading-spinner"></div>
-                </td>
+                <th data-sortable="true" onClick={() => handleSort('ingredientId.name')}>
+                  <span className="th-content">Ingredient {renderSortIcon('ingredientId.name')}</span>
+                </th>
+                <th data-sortable="true" onClick={() => handleSort('price')}>
+                  <span className="th-content">Price {renderSortIcon('price')}</span>
+                </th>
+                <th>Quantity</th>
+                <th data-sortable="true" onClick={() => handleSort('purchaseDate')}>
+                  <span className="th-content">Date {renderSortIcon('purchaseDate')}</span>
+                </th>
               </tr>
-            ) : error ? (
-              // Error State
-              <tr className="empty-row">
-                <td colSpan={4}>{error}</td>
-              </tr>
-            ) : data?.purchases.length === 0 ? (
-              // Empty State
-              <tr className="empty-row">
-                <td colSpan={4}>No purchases found matching your criteria.</td>
-              </tr>
-            ) : (
-                // Data Loaded State
+            </thead>
+            <tbody>
+              {isLoading ? (
+                <tr className="state-row">
+                  <td colSpan={4}><div className="loading-spinner inline">Loading purchases...</div></td>
+                </tr>
+              ) : error ? (
+                <tr className="state-row">
+                  <td colSpan={4}>{error}</td>
+                </tr>
+              ) : data?.purchases.length === 0 ? (
+                <tr className="state-row">
+                  <td colSpan={4}>No purchases found matching your criteria.</td>
+                </tr>
+              ) : (
                 data?.purchases.map(p => (
                   <tr key={p._id}>
-                    <td>{p.ingredientId.name}</td>
-                    <td>${formatNumberWithCommas(p.price.toFixed(2))}</td>
-                    <td>{p.quantityPurchased} {p.purchaseUnit}</td>
-                    <td style={{ textAlign: 'right' }}>{new Date(p.purchaseDate).toLocaleDateString()}</td>
+                    <td>
+                      <div className="cell-with-icon">
+                        <span className="icon-tile orange"><LuShoppingCart /></span>
+                        <span className="cell-title">{p.ingredientId?.name ?? 'Deleted ingredient'}</span>
+                      </div>
+                    </td>
+                    <td className="mono cell-muted">${formatNumberWithCommas(p.price.toFixed(2))}</td>
+                    <td className="cell-muted">{p.quantityPurchased} {p.purchaseUnit}</td>
+                    <td className="cell-muted">{new Date(p.purchaseDate).toLocaleDateString()}</td>
                   </tr>
                 ))
-            )}
-          </tbody>
-        </table>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
       
       {/* Pagination Controls */}
       {data && data.totalPages > 1 && (
-        <div className="pagination-container">
+        <nav className="pagination" aria-label="Pagination">
           <button 
+            className="btn btn-ghost btn-sm"
             onClick={() => setQueryParams(p => ({...p, page: (p.page ?? 1) - 1}))} 
             disabled={data.currentPage === 1 || isLoading}
           >
-            Previous
+            <LuChevronLeft /> Previous
           </button>
-          
           <span>Page {data.currentPage} of {data.totalPages || 1}</span>
-          
           <button 
+            className="btn btn-ghost btn-sm"
             onClick={() => setQueryParams(p => ({...p, page: (p.page ?? 1) + 1}))} 
             disabled={data.currentPage === data.totalPages || isLoading}
           >
-            Next
+            Next <LuChevronRight />
           </button>
-        </div>
+        </nav>
       )}
       {/* Log Purchase Modal */}
       <LogPurchaseModal

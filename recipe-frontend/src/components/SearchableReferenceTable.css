@@ -1,65 +1,74 @@
 .reference-table-container {
-  background-color: var(--secondary-bg);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  padding: 1rem;
   display: flex;
   flex-direction: column;
-  height: 100%; /* Make it fill the parent grid cell */
+  height: 100%;
+  padding: 1rem;
+  background: var(--green-softer);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
 }
 
 .reference-table-container h4 {
-  margin-top: 0;
-  margin-bottom: 1rem;
-  color: var(--text-secondary);
+  margin: 0 0 0.75rem;
+  color: var(--green-dark);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  font-size: 0.9rem;
-  text-align: center;
 }
 
 .search-bar-wrapper {
   position: relative;
-  margin-bottom: 1rem;
+  margin-bottom: 0.75rem;
 }
 
-.search-icon {
+.search-bar-wrapper .search-icon {
   position: absolute;
-  left: 10px;
+  left: 0.8rem;
   top: 50%;
   transform: translateY(-50%);
-  color: var(--text-secondary);
+  color: var(--faint);
+  font-size: 0.85rem;
 }
 
 .search-input {
   width: 100%;
-  padding: 0.5rem 0.5rem 0.5rem 2rem; /* Space for the icon */
-  background-color: var(--primary-bg);
-  border: 1px solid var(--border-color);
-  border-radius: 5px;
-  color: var(--text-primary);
+  padding: 0.55rem 0.75rem 0.55rem 2.1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--ink);
+  font-size: 0.85rem;
+}
+
+.search-input:focus {
+  outline: none;
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(63, 157, 90, 0.14);
 }
 
 .reference-list {
-  list-style: none;
-  padding: 0;
+  flex: 1;
   margin: 0;
-  overflow-y: auto; /* This is key for scrolling */
-  flex-grow: 1;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
 }
 
 .reference-list li {
-  padding: 0.5rem;
-  border-bottom: 1px solid var(--border-color);
-  font-size: 0.9rem;
-  color: var(--text-secondary);
+  padding: 0.45rem 0.5rem;
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 0.85rem;
 }
 
-.reference-list li:last-child {
-  border-bottom: none;
+.reference-list li:hover {
+  background: var(--surface);
 }
 
 .reference-list li.no-results {
+  padding: 1.5rem 0;
+  color: var(--muted);
   font-style: italic;
   text-align: center;
-  padding: 2rem 0;
 }

@@ -1,7 +1,6 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, NavLink } from 'react-router-dom';
-import { GiCook, GiThreeLeaves, GiSettingsKnobs } from 'react-icons/gi'; // Example icons
-import { FaShoppingBasket } from 'react-icons/fa';
+import { BrowserRouter as Router, Routes, Route, NavLink, Link } from 'react-router-dom';
+import { LuChefHat, LuLeaf, LuShoppingCart, LuSettings, LuUtensilsCrossed } from 'react-icons/lu';
 
 import RecipesPage from './pages/RecipePage';
 import IngredientsPage from './pages/IngredientsPage';
@@ -11,46 +10,47 @@ import PurchasesPage from './pages/PurchasesPage';
 import DemoBanner from './demo/DemoBanner';
 import { isDemoMode } from './demo/demoAdapter';
 import './App.css';
-import './styles/forms.css'
+import './styles/forms.css';
+
+const navItems = [
+  { to: '/', label: 'Recipes', icon: LuChefHat, end: true },
+  { to: '/ingredients', label: 'Ingredients', icon: LuLeaf, end: false },
+  { to: '/purchases', label: 'Purchases', icon: LuShoppingCart, end: false },
+  { to: '/settings', label: 'Settings', icon: LuSettings, end: false },
+];
 
 const App: React.FC = () => {
   return (
     <Router>
       <div className="app-container">
-        {/* Sidebar Navigation */}
-        <nav className="sidebar">
-          <div className="sidebar-header">
-            <h3>Recipe Logger</h3>
+        <header className="top-nav">
+          <div className="top-nav-inner">
+            <Link to="/" className="brand" aria-label="RecipeLogger home">
+              <span className="brand-mark">
+                <LuUtensilsCrossed />
+              </span>
+              <span className="brand-name">
+                Recipe<span>Logger</span>
+              </span>
+            </Link>
+
+            <nav aria-label="Main">
+              <ul className="nav-links">
+                {navItems.map(({ to, label, icon: Icon, end }) => (
+                  <li key={to}>
+                    <NavLink to={to} end={end}>
+                      <Icon className="nav-icon" />
+                      <span>{label}</span>
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+
+            <div className="nav-end">{isDemoMode && <DemoBanner />}</div>
           </div>
-          <ul className="sidebar-nav-list">
-            <li>
-              <NavLink to="/" end>
-                <GiCook className="nav-icon" />
-                <span>Recipes</span>
-              </NavLink>
-            </li>
-            <li>
-              <NavLink to="/ingredients">
-                <GiThreeLeaves className="nav-icon" />
-                <span>Ingredients</span>
-              </NavLink>
-            </li>
-            <li>
-              <NavLink to="/purchases">
-                <FaShoppingBasket className="nav-icon" />
-                <span>Purchases</span>
-              </NavLink>
-            </li>
-            <li>
-              <NavLink to="/settings">
-                <GiSettingsKnobs className="nav-icon" />
-                <span>Settings</span>
-              </NavLink>
-            </li>
-          </ul>
-          {isDemoMode && <DemoBanner />}
-        </nav>
-        {/* Main Content Area */}
+        </header>
+
         <main className="main-content">
           <Routes>
             <Route path="/" element={<RecipesPage />} />
@@ -63,6 +63,6 @@ const App: React.FC = () => {
       </div>
     </Router>
   );
-}
+};
 
 export default App;

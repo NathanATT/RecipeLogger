@@ -5,16 +5,18 @@ import type { Ingredient } from "../types";
 import LogPurchaseModal from "../components/LogPurchaseModal";
 import "./IngredientsPage.css";
 import {
-  FaPlus,
-  FaTimes,
-  FaWarehouse,
-  FaSave,
-  FaEdit,
-  FaTrash,
-  FaSort,
-  FaSortUp,
-  FaSortDown,
-} from "react-icons/fa";
+  LuPlus,
+  LuX,
+  LuPackagePlus,
+  LuSave,
+  LuPencil,
+  LuTrash2,
+  LuArrowUpDown,
+  LuArrowUp,
+  LuArrowDown,
+  LuLeaf,
+  LuSearch,
+} from "react-icons/lu";
 
 type SortConfig = {
   key: keyof Ingredient;
@@ -120,12 +122,12 @@ const IngredientsPage: React.FC = () => {
 
   const renderSortIcon = (key: keyof Ingredient) => {
     if (sortConfig.key !== key) {
-      return <FaSort className="sort-icon" />;
+      return <LuArrowUpDown className="sort-icon" />;
     }
     return sortConfig.direction === "ascending" ? (
-      <FaSortUp className="sort-icon active" />
+      <LuArrowUp className="sort-icon active" />
     ) : (
-      <FaSortDown className="sort-icon active" />
+      <LuArrowDown className="sort-icon active" />
     );
   };
 
@@ -206,21 +208,23 @@ const IngredientsPage: React.FC = () => {
   return (
     <div className="page-container ingredients-page-container">
       <header className="page-header">
-        <h1>My Ingredients</h1>
-        <button
-          className="action-button"
-          onClick={() => handleOpenModal("create")}
-        >
-          <FaPlus /> Add Ingredient
+        <div>
+          <h1>Ingredients</h1>
+          <p className="page-subtitle">Manage your master ingredient list and track prices</p>
+        </div>
+        <button className="btn btn-primary" onClick={() => handleOpenModal("create")}>
+          <LuPlus /> Add Ingredient
         </button>
       </header>
 
-      <div className="filters-container">
-        <div className="form-group search-filter">
+      <div className="toolbar">
+        <div className="search-field">
+          <LuSearch />
           <input
             type="text"
             className="form-input"
             placeholder="Search ingredients..."
+            aria-label="Search ingredients"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
@@ -231,62 +235,75 @@ const IngredientsPage: React.FC = () => {
         <div className="error-message page-error">{error}</div>
       )}
 
-      <div className="table-container">
-        <table className="styled-table">
-          <thead>
-            <tr>
-              <th data-sortable="true" onClick={() => handleSort('name')}>
-                <div className="header-content">
-                  <span>Ingredient Name</span>
-                  {renderSortIcon('name')}
-                </div>
-              </th>
-              
-              <th data-sortable="true" onClick={() => handleSort('latestPricePerGram')}>
-                <div className="header-content" style={{ justifyContent: 'flex-end' }}>
-                  <span>Price per Gram</span>
-                  {renderSortIcon('latestPricePerGram')}
-                </div>
-              </th>
-
-              <th data-sortable="true" onClick={() => handleSort('lastUpdated')}>
-                <div className="header-content" style={{ justifyContent: 'flex-end' }}>
-                  <span>Last Updated</span>
-                  {renderSortIcon('lastUpdated')}
-                </div>
-              </th>
-              <th style={{ textAlign: 'right' }}>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredAndSortedIngredients.map((ing) => (
-              <tr key={ing._id}>
-                <td>{ing.name}</td>
-                <td>${ing.latestPricePerGram > 0 ? ing.latestPricePerGram.toFixed(6) : 'N/A'}</td>
-                <td>{ing.lastUpdated ? new Date(ing.lastUpdated).toLocaleDateString() : 'N/A'}</td>
-                <td >
-                  <button className="icon-button" onClick={() => handleOpenPurchaseModal( ing)} title="Log New Purchase" style={{ float: 'right' }}>
-                    <FaWarehouse />
-                  </button>
-                  <button className="icon-button" onClick={() => handleOpenModal('edit', ing)} title="Edit Ingredient" style={{ float: 'right'}}>
-                    <FaEdit />
-                  </button>
-                  <button className="icon-button delete" onClick={() => handleDeleteIngredient(ing._id)} title="Delete Ingredient" style={{ float: 'right'}}>
-                    <FaTrash />
-                  </button>
-                </td>
+      <div className="table-card">
+        <div className="table-scroll">
+          <table className="data-table ingredients-table">
+            <thead>
+              <tr>
+                <th data-sortable="true" onClick={() => handleSort("name")}>
+                  <span className="th-content">Name {renderSortIcon("name")}</span>
+                </th>
+                <th data-sortable="true" onClick={() => handleSort("latestPricePerGram")}>
+                  <span className="th-content">Price/Gram {renderSortIcon("latestPricePerGram")}</span>
+                </th>
+                <th data-sortable="true" onClick={() => handleSort("lastUpdated")}>
+                  <span className="th-content">Last Updated {renderSortIcon("lastUpdated")}</span>
+                </th>
+                <th className="align-right">Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {filteredAndSortedIngredients.length === 0 ? (
+                <tr className="state-row">
+                  <td colSpan={4}>
+                    {searchTerm ? "No ingredients match your search." : "No ingredients yet. Add your first one."}
+                  </td>
+                </tr>
+              ) : (
+                filteredAndSortedIngredients.map((ing) => (
+                  <tr key={ing._id}>
+                    <td>
+                      <div className="cell-with-icon">
+                        <span className="icon-tile"><LuLeaf /></span>
+                        <div>
+                          <div className="cell-title">{ing.name}</div>
+                          {ing.description && <div className="cell-subtitle">{ing.description}</div>}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="mono cell-muted">
+                      {ing.latestPricePerGram > 0 ? `$${ing.latestPricePerGram.toFixed(6)}` : "—"}
+                    </td>
+                    <td className="cell-muted">
+                      {ing.lastUpdated ? new Date(ing.lastUpdated).toLocaleDateString() : "—"}
+                    </td>
+                    <td>
+                      <div className="cell-actions">
+                        <button className="icon-button" onClick={() => handleOpenPurchaseModal(ing)} title="Log New Purchase" aria-label={`Log purchase of ${ing.name}`}>
+                          <LuPackagePlus />
+                        </button>
+                        <button className="icon-button" onClick={() => handleOpenModal("edit", ing)} title="Edit Ingredient" aria-label={`Edit ${ing.name}`}>
+                          <LuPencil />
+                        </button>
+                        <button className="icon-button delete" onClick={() => handleDeleteIngredient(ing._id)} title="Delete Ingredient" aria-label={`Delete ${ing.name}`}>
+                          <LuTrash2 />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* --- Create/Edit Ingredient Modal --- */}
       {(modalState.mode === "create" || modalState.mode === "edit") && (
         <div className="modal-overlay">
           <div className="modal-content">
-            <button className="modal-close-button" onClick={handleCloseModals}>
-              <FaTimes />
+            <button className="modal-close-button" onClick={handleCloseModals} aria-label="Close">
+              <LuX />
             </button>
             <h2>
               {modalState.mode === "edit"
@@ -328,7 +345,7 @@ const IngredientsPage: React.FC = () => {
                 />
               </div>
               <button type="submit" className="submit-button">
-                <FaSave /> Save Changes
+                <LuSave /> Save Changes
               </button>
             </form>
           </div>

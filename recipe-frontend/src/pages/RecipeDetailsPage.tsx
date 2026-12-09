@@ -3,7 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import * as api from '../api/apiService';
 import type { Recipe, RecipeCost } from '../types';
 import './RecipeDetailsPage.css'; // New CSS file
-import { FaArrowLeft, FaCalculator } from 'react-icons/fa';
+import { LuArrowLeft, LuCalculator, LuUsers, LuChefHat, LuListChecks } from 'react-icons/lu';
 import { formatNumberWithCommas } from '../utils/utilities';
 
 const RecipeDetailPage: React.FC = () => {
@@ -62,98 +62,126 @@ const RecipeDetailPage: React.FC = () => {
   const profitMargin = (totalProfit / revenue) * 100;
   // Can be added with more calculations if neccessary 
 
-  if (isLoading) return <div className="loading-spinner">Loading Recipe...</div>;
-  if (error) return <div className="error-message">{error}</div>;
-  if (!recipe) return <div className="error-message">Recipe not found.</div>;
+  if (isLoading) return <div className="loading-spinner">Loading recipe...</div>;
+  if (error || !recipe) {
+    return (
+      <div className="page-container">
+        <Link to="/" className="back-link"><LuArrowLeft /> Back to Recipes</Link>
+        <div className="error-message">{error || 'Recipe not found.'}</div>
+      </div>
+    );
+  }
+
+  const costPerServing = desiredServings > 0 ? scaledCost / desiredServings : 0;
+  const hasProfit = revenue > 0 && isFinite(revenue);
 
   return (
     <div className="page-container detail-page-container">
-      <header className="page-header">
-        <Link to="/" className="back-link"><FaArrowLeft /> Back to Recipes</Link>
-        <h1>{recipe.recipeName}</h1>
+      <Link to="/" className="back-link"><LuArrowLeft /> Back to Recipes</Link>
+
+      <header className="detail-header">
+        <span className="icon-tile lg"><LuChefHat /></span>
+        <div>
+          <h1>{recipe.recipeName}</h1>
+          <p className="page-subtitle">
+            {recipe.description ? `${recipe.description} · ` : ''}
+            <LuUsers className="inline-icon" /> {originalServings} servings
+          </p>
+        </div>
       </header>
-      
+
       <div className="detail-grid">
         {/* --- Left Column: Recipe and Scaling --- */}
-        <div className="recipe-info-panel">
-          <h2>Scaled Ingredients</h2>
-          <div className="scaling-controls">
-            <label htmlFor="servings">Desired Servings:</label>
-            <input
-              id="servings"
-              type="number"
-              min="1"
-              value={desiredServings}
-              onChange={(e) => setDesiredServings(parseInt(e.target.value, 10) || 0)}
-            />
+        <section className="card card-padded">
+          <div className="panel-heading">
+            <h2 className="card-title"><LuListChecks /> Scaled Ingredients</h2>
+            <div className="scaling-controls">
+              <label htmlFor="servings">Servings</label>
+              <input
+                id="servings"
+                type="number"
+                min="1"
+                className="form-input"
+                value={desiredServings}
+                onChange={(e) => setDesiredServings(parseInt(e.target.value, 10) || 0)}
+              />
+            </div>
           </div>
-          
+
           <div className="ingredient-groups-list">
             {recipe.ingredientGroups.map((group, groupIndex) => (
-              // You can use the <details> and <summary> HTML elements for a simple, accessible accordion
-              <details key={groupIndex} open> {/* 'open' makes it expanded by default */}
+              <details key={groupIndex} open className="ingredient-group">
                 <summary className="group-header">{group.groupName}</summary>
                 <ul className="scaled-ingredient-list">
                   {group.ingredients.map((ing, ingIndex) => (
                     <li key={ingIndex}>
                       <span className="ing-name">{ing.ingredientName}</span>
-                      <span className="ing-amount">{(ing.amount * scalingFactor).toFixed(2)} {ing.unit}</span>
+                      <span className="ing-amount mono">{(ing.amount * scalingFactor).toFixed(2)} {ing.unit}</span>
                     </li>
                   ))}
                 </ul>
               </details>
             ))}
           </div>
-        </div>
+        </section>
 
         {/* --- Right Column: Costing and Profit --- */}
-        <div className="profit-calculator-panel">
-          <h2><FaCalculator /> Cost & Profit Calculator</h2>
+        <section className="card card-padded">
+          <h2 className="card-title"><LuCalculator /> Cost & Profit Calculator</h2>
 
-          <div className="cost-summary">
-            <h4>Base Recipe Cost</h4>
-            <p>${(baseCost?.totalCost || 0).toFixed(2)} for {originalServings} servings</p>
-            <h4>Scaled Production Cost</h4>
-            <p className="highlighted-cost">${scaledCost.toFixed(2)} for {desiredServings} servings</p>
+          <div className="cost-tiles">
+            <div className="cost-tile">
+              <span>Base recipe cost</span>
+              <strong>${(baseCost?.totalCost || 0).toFixed(2)}</strong>
+              <small>for {originalServings} servings</small>
+            </div>
+            <div className="cost-tile highlight">
+              <span>Scaled production cost</span>
+              <strong>${scaledCost.toFixed(2)}</strong>
+              <small>for {desiredServings} servings · ${costPerServing.toFixed(2)} each</small>
+            </div>
           </div>
 
-          <div className="profit-inputs">
-            <div>
-              <label htmlFor="sellingPrice">Selling Price (per item)</label>
+          <div className="form-row">
+            <div className="form-group">
+              <label htmlFor="sellingPrice">Selling price (per item)</label>
               <input 
                 id="sellingPrice"
                 type="number"
+                className="form-input"
                 placeholder="e.g., 3.50"
                 value={sellingPrice}
                 onChange={(e) => setSellingPrice(e.target.value)}
               />
             </div>
-            <div>
-              <label htmlFor="itemsSold">Number of Items to Sell</label>
+            <div className="form-group">
+              <label htmlFor="itemsSold">Number of items to sell</label>
               <input 
                 id="itemsSold"
                 type="number"
-                placeholder="e.g., 24 (cookies)"
+                className="form-input"
+                placeholder="e.g., 24"
                 value={itemsSold}
                 onChange={(e) => setItemsSold(e.target.value)}
               />
             </div>
           </div>
-          
-          {/* Only show results if inputs are valid */}
-          {revenue > 0 && isFinite(revenue) && (
+
+          {hasProfit ? (
             <div className="profit-results">
               <h4>Profit Analysis</h4>
               <div className="result-grid">
-                <div><span>Total Revenue</span><strong>${formatNumberWithCommas(revenue.toFixed(2))}</strong></div>
-                <div><span>Total Cost</span><strong>-${formatNumberWithCommas(scaledCost.toFixed(2))}</strong></div>
-                <div><span>Net Profit</span><strong className="net-profit">${formatNumberWithCommas(totalProfit.toFixed(2))}</strong></div>
-                <div><span>Profit per Item</span><strong>${formatNumberWithCommas(profitPerItem.toFixed(2))}</strong></div>
-                <div><span>Profit Margin</span><strong>{formatNumberWithCommas(profitMargin.toFixed(1))}%</strong></div>
+                <div><span>Total revenue</span><strong>${formatNumberWithCommas(revenue.toFixed(2))}</strong></div>
+                <div><span>Total cost</span><strong>-${formatNumberWithCommas(scaledCost.toFixed(2))}</strong></div>
+                <div><span>Net profit</span><strong className={totalProfit >= 0 ? 'positive' : 'negative'}>${formatNumberWithCommas(totalProfit.toFixed(2))}</strong></div>
+                <div><span>Profit per item</span><strong>${formatNumberWithCommas(profitPerItem.toFixed(2))}</strong></div>
+                <div className="span-2"><span>Profit margin</span><strong className={profitMargin >= 0 ? 'positive' : 'negative'}>{formatNumberWithCommas(profitMargin.toFixed(1))}%</strong></div>
               </div>
             </div>
+          ) : (
+            <p className="profit-hint">Enter a selling price and quantity to see revenue, profit and margin.</p>
           )}
-        </div>
+        </section>
       </div>
     </div>
   );

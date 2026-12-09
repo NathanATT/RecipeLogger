@@ -1,100 +1,14 @@
-/* --- Filter Container --- */
-.filters-container {
-  margin-bottom: 2rem;
-  max-width: 400px;
-}
-
-/* --- Table Container --- */
-.table-container {
-  background-color: var(--secondary-bg);
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-}
-
-/* --- The Table Itself --- */
-.styled-table {
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
-}
-
-/* --- Table Header --- */
-.styled-table thead tr {
-  background-color: #111a2c;
-}
-.styled-table th {
-  padding: 1rem 1.5rem;
-  font-size: 0.85rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: var(--text-secondary);
-  text-align: left;
-}
-.styled-table th[data-sortable="true"] {
-  cursor: pointer;
-}
-.header-content {
+.toolbar {
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
 }
 
-/* --- Table Body --- */
-.styled-table tbody tr {
-  border-bottom: 1px solid var(--border-color);
+.toolbar .search-field {
+  flex: 0 1 460px;
 }
 
-
-.styled-table tbody tr:last-of-type {
-  border-bottom: none;
-}
-.styled-table tbody tr:hover {
-  background-color: rgba(233, 69, 96, 0.05);
-}
-
-
-.date-actions-cell {
-  display: flex;
-  justify-content: space-between; 
-  align-items: center;
-  gap: 1rem; 
-}
-
-.date-text {
-  color: var(--text-secondary);
-  font-size: 0.9rem;
-}
-
-.action-buttons-group {
-  display: flex;
-  justify-content: right;
-  gap: 0.5rem;
-  flex-shrink: 0; 
-
-}
-
-.cool-td {
-  margin: auto 0 auto auto
-}
-
-.icon-button {
-  background: none;
-  border: none;
-  color: var(--text-secondary);
-  font-size: 1.1rem;
-  cursor: pointer;
-  padding: 0.5rem;
-  border-radius: 8px;
-  transition: all 0.2s ease;
-}
-.icon-button:hover {
-  color: var(--accent-color);
-  background-color: rgba(233, 69, 96, 0.1);
-}
-.icon-button.delete:hover {
-  color: #e74c3c;
-  background-color: rgba(231, 76, 60, 0.1);
-}
+.ingredients-table th:nth-child(1) { width: 42%; }
+.ingredients-table th:nth-child(2) { width: 20%; }
+.ingredients-table th:nth-child(3) { width: 20%; }
