@@ -1,6 +1,13 @@
 const Purchase = require('../models/Purchase');
 const Ingredient = require('../models/Ingredient');
-const {convertToGrams} = require("../queries/unitConversionService")
+const { convertToPricingUnits } = require("../queries/unitConversionService")
+
+class AppError extends Error {
+    constructor(message, statusCode) {
+        super(message);
+        this.statusCode = statusCode;
+    }
+}
 
 
 // Function to find all purchases
@@ -81,7 +88,6 @@ const findAndManagePurchases = async (query) => {
 
 
 const createPurchaseAndUpdateIngredient = async (purchaseData) => {
-  try { 
     const { ingredientId, quantityPurchased, purchaseUnit, price } = purchaseData;
     if (!ingredientId || !quantityPurchased || !purchaseUnit || !price) {
         throw new AppError('All fields are required', 400);
@@ -92,27 +98,27 @@ const createPurchaseAndUpdateIngredient = async (purchaseData) => {
         throw new AppError('Ingredient not found', 404);
     }
 
+    // Grams for ingredients, pieces for packaging. Work this out before saving
+    // anything so a bad unit doesn't leave an orphan purchase behind.
+    let totalUnits;
+    try {
+        totalUnits = await convertToPricingUnits(quantityPurchased, purchaseUnit, ingredient.category);
+    } catch (e) {
+        throw new AppError(e.message, 400);
+    }
+    const pricePerUnit = price / totalUnits;
+
+    if (isNaN(pricePerUnit) || !isFinite(pricePerUnit)) {
+        throw new AppError(`Calculation resulted in an invalid number: ${pricePerUnit}. Check inputs.`, 400);
+    }
+
     const purchase = new Purchase(purchaseData);
     await purchase.save();
 
-    const totalGrams = await convertToGrams(quantityPurchased, purchaseUnit);
-    const pricePerGram = price / totalGrams;
-
-    // Check if the result is a valid number before assigning it
-    if (isNaN(pricePerGram) || !isFinite(pricePerGram)) {
-        throw new Error(`Calculation resulted in an invalid number: ${pricePerGram}. Check inputs.`, 400);
-    }
-
-    // Assign the new values
-    ingredient.latestPricePerGram = pricePerGram;
+    ingredient.latestPricePerGram = pricePerUnit;
     ingredient.lastUpdated = purchase.purchaseDate || new Date();
-    // Final save attempt
     await ingredient.save();
     return { purchase };
-  } catch (e) {
-      console.error('--- FATAL ERROR in createPurchaseAndUpdateIngredient ---');
-      console.error(e);
-  }
 }
 
 module.exports = {

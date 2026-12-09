@@ -17,6 +17,8 @@ export interface DemoIngredient {
   _id: string;
   name: string;
   description?: string;
+  category: 'ingredient' | 'packaging';
+  /** Price per gram for ingredients, price per piece for packaging. */
   latestPricePerGram: number;
   lastUpdated?: string;
   createdAt: string;
@@ -55,7 +57,26 @@ export interface DemoDB {
   ingredients: DemoIngredient[];
   recipes: DemoRecipe[];
   purchases: DemoPurchase[];
-  settings: { _id: string; key: 'global'; customToGramConversions: Record<string, number> };
+  settings: {
+    _id: string;
+    key: 'global';
+    customToGramConversions: Record<string, number>;
+    defaultProfitMargin: number;
+    miscCostPercent: number;
+  };
+}
+
+const DEFAULT_PROFIT_MARGIN = 30;
+const DEFAULT_MISC_COST_PERCENT = 30;
+
+/** Upgrades data saved by older versions of the demo (no packaging, no pricing settings). */
+function normalize(data: DemoDB): DemoDB {
+  for (const ing of data.ingredients) {
+    if (ing.category !== 'packaging') ing.category = 'ingredient';
+  }
+  if (!Number.isFinite(data.settings.defaultProfitMargin)) data.settings.defaultProfitMargin = DEFAULT_PROFIT_MARGIN;
+  if (!Number.isFinite(data.settings.miscCostPercent)) data.settings.miscCostPercent = DEFAULT_MISC_COST_PERCENT;
+  return data;
 }
 
 // ---------- Helpers ----------
@@ -83,7 +104,7 @@ function load(): DemoDB {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      db = JSON.parse(raw) as DemoDB;
+      db = normalize(JSON.parse(raw) as DemoDB);
       return db;
     }
   } catch {
@@ -125,7 +146,18 @@ export function convertToGrams(amount: number, unit: string, settings: DemoDB['s
   }
 }
 
-/** Mirrors the backend: log a purchase and refresh the ingredient's price per gram. */
+/** Grams for ingredients; packaging amounts are counts of pieces whatever the unit. */
+export function convertToPricingUnits(
+  amount: number,
+  unit: string,
+  category: DemoIngredient['category'],
+  settings: DemoDB['settings']
+): number {
+  if (category === 'packaging') return Number(amount);
+  return convertToGrams(amount, unit, settings);
+}
+
+/** Mirrors the backend: log a purchase and refresh the ingredient's price per gram (or per piece). */
 export function applyPurchase(data: DemoDB, input: Partial<DemoPurchase>): DemoPurchase {
   const { ingredientId, quantityPurchased, purchaseUnit, price } = input;
   if (!ingredientId || !quantityPurchased || !purchaseUnit || !price) {
@@ -138,7 +170,7 @@ export function applyPurchase(data: DemoDB, input: Partial<DemoPurchase>): DemoP
 
   let totalGrams: number;
   try {
-    totalGrams = convertToGrams(Number(quantityPurchased), purchaseUnit, data.settings);
+    totalGrams = convertToPricingUnits(Number(quantityPurchased), purchaseUnit, ingredient.category, data.settings);
   } catch (e) {
     throw new HttpError(400, { message: 'Error logging purchase.', error: (e as Error).message });
   }
@@ -169,7 +201,11 @@ export function applyPurchase(data: DemoDB, input: Partial<DemoPurchase>): DemoP
   return purchase;
 }
 
-function findOrCreateIngredient(data: DemoDB, name: string): DemoIngredient {
+function findOrCreateIngredient(
+  data: DemoDB,
+  name: string,
+  category: DemoIngredient['category'] = 'ingredient'
+): DemoIngredient {
   const ingredientName = (name ?? '').trim();
   if (!ingredientName) throw new HttpError(400, { message: 'Ingredient name cannot be empty' });
 
@@ -181,6 +217,7 @@ function findOrCreateIngredient(data: DemoDB, name: string): DemoIngredient {
   const created: DemoIngredient = {
     _id: newId(),
     name: ingredientName,
+    category,
     latestPricePerGram: 0,
     createdAt: ts,
     updatedAt: ts,
@@ -212,7 +249,9 @@ function processTextIngredients(data: DemoDB, items: unknown): DemoRecipe['ingre
       current = { groupName: 'Main', ingredients: [] };
       groups.push(current);
     }
-    const ing = findOrCreateIngredient(data, item.name);
+    // New items listed under a "Packaging" section are created as packaging.
+    const category = /^packag/i.test(current.groupName.trim()) ? 'packaging' : 'ingredient';
+    const ing = findOrCreateIngredient(data, item.name, category);
     current.ingredients.push({
       ingredientId: ing._id,
       ingredientName: ing.name,
@@ -260,6 +299,7 @@ function handle(method: string, path: string, query: Query, body: Record<string,
         _id: newId(),
         name,
         description: typeof body.description === 'string' ? body.description.trim() : undefined,
+        category: body.category === 'packaging' ? 'packaging' : 'ingredient',
         latestPricePerGram: Number(body.latestPricePerGram) || 0,
         createdAt: ts,
         updatedAt: ts,
@@ -286,6 +326,7 @@ function handle(method: string, path: string, query: Query, body: Record<string,
         ing.name = name;
       }
       if (typeof body.description === 'string') ing.description = body.description.trim();
+      if (body.category === 'packaging' || body.category === 'ingredient') ing.category = body.category;
       if (body.latestPricePerGram !== undefined) ing.latestPricePerGram = Number(body.latestPricePerGram) || 0;
       ing.updatedAt = nowIso();
       save();
@@ -341,32 +382,58 @@ function handle(method: string, path: string, query: Query, body: Record<string,
     const recipe = data.recipes.find((r) => r._id === id);
     if (sub === 'cost' && method === 'get') {
       if (!recipe) throw new HttpError(500, { message: 'Error calculating recipe cost.', error: 'Recipe not found.' });
-      let totalCost = 0;
-      const ingredientCosts: { name: string; cost: number }[] = [];
-      for (const group of recipe.ingredientGroups) {
-        for (const ri of group.ingredients) {
+      let ingredientTotal = 0;
+      let packagingTotal = 0;
+      const ingredientCosts: Record<string, unknown>[] = [];
+      recipe.ingredientGroups.forEach((group, groupIndex) => {
+        group.ingredients.forEach((ri, index) => {
           const master = data.ingredients.find((i) => i._id === ri.ingredientId);
           if (!master) {
-            throw new HttpError(500, {
+            throw new HttpError(404, {
               message: 'Error calculating recipe cost.',
               error: `Data for ingredient '${ri.ingredientName}' not found.`,
             });
           }
-          let grams: number;
+          let units: number;
           try {
-            grams = convertToGrams(ri.amount, ri.unit, data.settings);
+            units = convertToPricingUnits(ri.amount, ri.unit, master.category, data.settings);
           } catch (e) {
-            throw new HttpError(500, {
+            throw new HttpError(400, {
               message: 'Error calculating recipe cost.',
               error: `Could not calculate cost for ${master.name}: ${(e as Error).message}`,
             });
           }
-          const cost = grams * master.latestPricePerGram;
-          totalCost += cost;
-          ingredientCosts.push({ name: ri.ingredientName, cost });
-        }
-      }
-      return [200, { _id: recipe._id, recipeName: recipe.recipeName, totalCost, ingredientCosts }];
+          const pricePerUnit = master.latestPricePerGram || 0;
+          const cost = units * pricePerUnit;
+          if (master.category === 'packaging') packagingTotal += cost;
+          else ingredientTotal += cost;
+          ingredientCosts.push({
+            ingredientId: ri.ingredientId,
+            name: ri.ingredientName,
+            groupName: group.groupName,
+            groupIndex,
+            index,
+            category: master.category,
+            amount: ri.amount,
+            unit: ri.unit,
+            pricePerUnit,
+            hasPrice: pricePerUnit > 0,
+            cost,
+          });
+        });
+      });
+      return [
+        200,
+        {
+          _id: recipe._id,
+          recipeName: recipe.recipeName,
+          servings: recipe.servings,
+          ingredientTotal,
+          packagingTotal,
+          totalCost: ingredientTotal + packagingTotal,
+          ingredientCosts,
+        },
+      ];
     }
     if (method === 'get') {
       if (!recipe) throw new HttpError(500, { message: 'Error fetching recipe.', error: 'Recipe not found' });
@@ -442,19 +509,41 @@ function handle(method: string, path: string, query: Query, body: Record<string,
   if (resource === 'settings' && !id) {
     if (method === 'get') return [200, data.settings];
     if (method === 'put') {
-      const conv = body.customToGramConversions;
-      if (!conv || typeof conv !== 'object') {
-        throw new HttpError(400, {
-          message: 'Invalid data format. `customToGramConversions` must be an object.',
-        });
+      const { customToGramConversions: conv, defaultProfitMargin, miscCostPercent } = body;
+      const next = { ...data.settings };
+      let changed = false;
+      if (conv !== undefined) {
+        if (!conv || typeof conv !== 'object') {
+          throw new HttpError(400, {
+            message: 'Invalid data format. `customToGramConversions` must be an object.',
+          });
+        }
+        const cleaned: Record<string, number> = {};
+        for (const [k, v] of Object.entries(conv as Record<string, unknown>)) {
+          const n = Number(v);
+          if (!isFinite(n)) throw new HttpError(400, { message: `Invalid conversion value for '${k}'.` });
+          cleaned[k] = n;
+        }
+        next.customToGramConversions = cleaned;
+        changed = true;
       }
-      const cleaned: Record<string, number> = {};
-      for (const [k, v] of Object.entries(conv as Record<string, unknown>)) {
-        const n = Number(v);
-        if (!isFinite(n)) throw new HttpError(400, { message: `Invalid conversion value for '${k}'.` });
-        cleaned[k] = n;
+      const percent = (value: unknown, name: string, max?: number) => {
+        const n = Number(value);
+        if (value === null || value === '' || !isFinite(n) || n < 0 || (max !== undefined && n > max)) {
+          throw new HttpError(400, { message: `\`${name}\` must be a number between 0 and ${max ?? 'any positive value'}.` });
+        }
+        return n;
+      };
+      if (defaultProfitMargin !== undefined) {
+        next.defaultProfitMargin = percent(defaultProfitMargin, 'defaultProfitMargin', 95);
+        changed = true;
       }
-      data.settings.customToGramConversions = cleaned;
+      if (miscCostPercent !== undefined) {
+        next.miscCostPercent = percent(miscCostPercent, 'miscCostPercent');
+        changed = true;
+      }
+      if (!changed) throw new HttpError(400, { message: 'Nothing to update.' });
+      data.settings = next;
       save();
       return [200, { message: 'Settings updated successfully.', settings: data.settings }];
     }

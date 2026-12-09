@@ -6,7 +6,7 @@ module.exports = {
         const settings = await settingQuery.findGlobalSettings();
         res.status(200).json(settings);
     } catch (error) {
-        res.status(500).json({ message: 'Error fetching settings.', error: error.message });
+        res.status(error.statusCode || 500).json({ message: 'Error fetching settings.', error: error.message });
     }
     },
 

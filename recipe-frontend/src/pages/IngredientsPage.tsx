@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import type { FormEvent } from "react";
 import * as api from "../api/apiService";
-import type { Ingredient } from "../types";
+import type { Ingredient, IngredientCategory } from "../types";
 import LogPurchaseModal from "../components/LogPurchaseModal";
 import "./IngredientsPage.css";
 import {
@@ -16,7 +16,12 @@ import {
   LuArrowDown,
   LuLeaf,
   LuSearch,
+  LuPackage,
 } from "react-icons/lu";
+
+type CategoryFilter = "all" | IngredientCategory;
+const categoryOf = (ing: Ingredient): IngredientCategory =>
+  ing.category === "packaging" ? "packaging" : "ingredient";
 
 type SortConfig = {
   key: keyof Ingredient;
@@ -35,11 +40,18 @@ const IngredientsPage: React.FC = () => {
   }>({ mode: null, selectedIngredient: null });
 
   // State for the Create/Edit form
-  const [ingredientForm, setIngredientForm] = useState({
+  const [ingredientForm, setIngredientForm] = useState<{
+    id: string;
+    name: string;
+    description: string;
+    category: IngredientCategory;
+  }>({
     id: "",
     name: "",
     description: "",
+    category: "ingredient",
   });
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("all");
 
   // State for search and sorting
   const [searchTerm, setSearchTerm] = useState<string>("");
@@ -61,6 +73,11 @@ const IngredientsPage: React.FC = () => {
     if (searchTerm) {
       sortableIngredients = sortableIngredients.filter((ingredient) =>
         ingredient.name.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+    if (categoryFilter !== "all") {
+      sortableIngredients = sortableIngredients.filter(
+        (ingredient) => categoryOf(ingredient) === categoryFilter
       );
     }
 
@@ -87,7 +104,7 @@ const IngredientsPage: React.FC = () => {
     }
 
     return sortableIngredients;
-  }, [ingredients, searchTerm, sortConfig]);
+  }, [ingredients, searchTerm, sortConfig, categoryFilter]);
 
   const [purchaseModal, setPurchaseModal] = useState({
     isOpen: false,
@@ -152,13 +169,21 @@ const IngredientsPage: React.FC = () => {
         id: ingredient._id,
         name: ingredient.name,
         description: ingredient.description || "",
+        category: categoryOf(ingredient),
+      });
+    } else if (mode === "create") {
+      setIngredientForm({
+        id: "",
+        name: "",
+        description: "",
+        category: categoryFilter === "packaging" ? "packaging" : "ingredient",
       });
     }
   };
 
   const handleCloseModals = () => {
     setModalState({ mode: null, selectedIngredient: null });
-    setIngredientForm({ id: "", name: "", description: "" });
+    setIngredientForm({ id: "", name: "", description: "", category: "ingredient" });
   };
 
   // --- API handlers ---
@@ -171,11 +196,13 @@ const IngredientsPage: React.FC = () => {
         await api.updateIngredient(ingredientForm.id, {
           name: ingredientForm.name,
           description: ingredientForm.description,
+          category: ingredientForm.category,
         });
       } else {
         await api.createIngredient({
           name: ingredientForm.name,
           description: ingredientForm.description,
+          category: ingredientForm.category,
         });
       }
       handleCloseModals();
@@ -210,10 +237,10 @@ const IngredientsPage: React.FC = () => {
       <header className="page-header">
         <div>
           <h1>Ingredients</h1>
-          <p className="page-subtitle">Manage your master ingredient list and track prices</p>
+          <p className="page-subtitle">Manage your ingredients and packaging, and track prices</p>
         </div>
         <button className="btn btn-primary" onClick={() => handleOpenModal("create")}>
-          <LuPlus /> Add Ingredient
+          <LuPlus /> {categoryFilter === "packaging" ? "Add Packaging" : "Add Ingredient"}
         </button>
       </header>
 
@@ -228,6 +255,24 @@ const IngredientsPage: React.FC = () => {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
+        </div>
+        <div className="segmented" role="tablist" aria-label="Filter by type">
+          {([
+            ["all", "All"],
+            ["ingredient", "Ingredients"],
+            ["packaging", "Packaging"],
+          ] as [CategoryFilter, string][]).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              role="tab"
+              aria-selected={categoryFilter === value}
+              className={categoryFilter === value ? "active" : ""}
+              onClick={() => setCategoryFilter(value)}
+            >
+              {label}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -244,7 +289,7 @@ const IngredientsPage: React.FC = () => {
                   <span className="th-content">Name {renderSortIcon("name")}</span>
                 </th>
                 <th data-sortable="true" onClick={() => handleSort("latestPricePerGram")}>
-                  <span className="th-content">Price/Gram {renderSortIcon("latestPricePerGram")}</span>
+                  <span className="th-content">Price {renderSortIcon("latestPricePerGram")}</span>
                 </th>
                 <th data-sortable="true" onClick={() => handleSort("lastUpdated")}>
                   <span className="th-content">Last Updated {renderSortIcon("lastUpdated")}</span>
@@ -264,15 +309,24 @@ const IngredientsPage: React.FC = () => {
                   <tr key={ing._id}>
                     <td>
                       <div className="cell-with-icon">
-                        <span className="icon-tile"><LuLeaf /></span>
+                        <span className={`icon-tile ${categoryOf(ing) === "packaging" ? "packaging" : ""}`}>
+                          {categoryOf(ing) === "packaging" ? <LuPackage /> : <LuLeaf />}
+                        </span>
                         <div>
-                          <div className="cell-title">{ing.name}</div>
+                          <div className="cell-title">
+                            {ing.name}
+                            {categoryOf(ing) === "packaging" && <span className="category-badge">Packaging</span>}
+                          </div>
                           {ing.description && <div className="cell-subtitle">{ing.description}</div>}
                         </div>
                       </div>
                     </td>
                     <td className="mono cell-muted">
-                      {ing.latestPricePerGram > 0 ? `$${ing.latestPricePerGram.toFixed(6)}` : "—"}
+                      {ing.latestPricePerGram > 0
+                        ? categoryOf(ing) === "packaging"
+                          ? `$${ing.latestPricePerGram.toFixed(2)} / pc`
+                          : `$${ing.latestPricePerGram.toFixed(6)} / g`
+                        : "—"}
                     </td>
                     <td className="cell-muted">
                       {ing.lastUpdated ? new Date(ing.lastUpdated).toLocaleDateString() : "—"}
@@ -307,15 +361,32 @@ const IngredientsPage: React.FC = () => {
             </button>
             <h2>
               {modalState.mode === "edit"
-                ? "Edit Ingredient"
-                : "Add New Ingredient"}
+                ? ingredientForm.category === "packaging" ? "Edit Packaging" : "Edit Ingredient"
+                : ingredientForm.category === "packaging" ? "Add New Packaging" : "Add New Ingredient"}
             </h2>
             <form onSubmit={handleIngredientSubmit}>
               {error && (
                 <div className="error-message form-feedback">{error}</div>
               )}
               <div className="form-group">
-                <label htmlFor="name">Ingredient Name</label>
+                <label htmlFor="category">Type</label>
+                <select
+                  id="category"
+                  className="form-select"
+                  value={ingredientForm.category}
+                  onChange={(e) =>
+                    setIngredientForm({
+                      ...ingredientForm,
+                      category: e.target.value as IngredientCategory,
+                    })
+                  }
+                >
+                  <option value="ingredient">Ingredient (priced per gram)</option>
+                  <option value="packaging">Packaging (priced per piece)</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label htmlFor="name">Name</label>
                 <input
                   id="name"
                   className="form-input"

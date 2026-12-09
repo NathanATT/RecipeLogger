@@ -181,13 +181,14 @@ return (
                   <div className="form-group ingredients-group">
                     <label htmlFor="ingredientsText">Ingredients</label>
                     <p className="form-hint">
-                      Start a section with <code>- Group Name</code>, then one ingredient per line: <code>name amount unit</code>
+                      Start a section with <code>- Group Name</code>, then one ingredient per line: <code>name amount unit</code>.
+                      List boxes and bags under <code>- Packaging</code> with a count, e.g. <code>cardboard box 1 pcs</code>.
                     </p>
                     <textarea
                       id="ingredientsText"
                       name="ingredientsText"
                       className="form-textarea"
-                      placeholder={"- Dough\nflour 500 g\nyeast 10 g\n\n- Topping\ncheese 100 g"}
+                      placeholder={"- Dough\nflour 500 g\nyeast 10 g\n\n- Topping\ncheese 100 g\n\n- Packaging\ncardboard box 1 pcs"}
                       value={formState.ingredientsText}
                       onChange={handleInputChange}
                       required

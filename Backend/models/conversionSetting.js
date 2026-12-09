@@ -18,6 +18,20 @@ const conversionSettingSchema = new Schema({
       'tsp': 5,     
     },
   },
+  // Pricing defaults, as percentages
+  // Profit margin the recipe price analysis starts at (margin on selling price)
+  defaultProfitMargin: {
+    type: Number,
+    default: 30,
+    min: 0,
+    max: 95,
+  },
+  // Misc cost (utilities, labour, etc.) added on top of ingredient cost for every recipe
+  miscCostPercent: {
+    type: Number,
+    default: 30,
+    min: 0,
+  },
 }, { timestamps: true });
 
 module.exports = mongoose.model('ConversionSetting', conversionSettingSchema);

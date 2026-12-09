@@ -1,4 +1,5 @@
 const ConversionSetting = require('../models/conversionSetting');
+const { clearSettingsCache } = require('./unitConversionService');
 
 // Custom error for better handling
 class AppError extends Error {
@@ -16,18 +17,38 @@ const findGlobalSettings = async () => {
     return settings;
 };
 
-const updateGlobalSettings = async (updateData) => {
-    // We only want to allow updates to the conversions map.
-    const { customToGramConversions } = updateData;
+const parsePercent = (value, name, max) => {
+    const n = Number(value);
+    if (value === null || value === '' || !isFinite(n) || n < 0 || (max !== undefined && n > max)) {
+        throw new AppError(`\`${name}\` must be a number between 0 and ${max ?? 'any positive value'}.`, 400);
+    }
+    return n;
+};
 
-    if (!customToGramConversions || typeof customToGramConversions !== 'object') {
-        throw new AppError('Invalid data format. `customToGramConversions` must be an object.', 400);
+const updateGlobalSettings = async (updateData) => {
+    const { customToGramConversions, defaultProfitMargin, miscCostPercent } = updateData;
+    const $set = {};
+
+    if (customToGramConversions !== undefined) {
+        if (!customToGramConversions || typeof customToGramConversions !== 'object') {
+            throw new AppError('Invalid data format. `customToGramConversions` must be an object.', 400);
+        }
+        $set.customToGramConversions = new Map(Object.entries(customToGramConversions));
+    }
+    if (defaultProfitMargin !== undefined) {
+        $set.defaultProfitMargin = parsePercent(defaultProfitMargin, 'defaultProfitMargin', 95);
+    }
+    if (miscCostPercent !== undefined) {
+        $set.miscCostPercent = parsePercent(miscCostPercent, 'miscCostPercent');
+    }
+    if (Object.keys($set).length === 0) {
+        throw new AppError('Nothing to update.', 400);
     }
 
     // Find the single settings document and update it.
     const updatedSettings = await ConversionSetting.findOneAndUpdate(
         { key: 'global' },
-        { $set: { customToGramConversions: new Map(Object.entries(customToGramConversions)) } },
+        { $set },
         { new: true, runValidators: true }
     );
 
@@ -35,6 +56,7 @@ const updateGlobalSettings = async (updateData) => {
         throw new AppError('Could not find settings to update.', 404);
     }
 
+    clearSettingsCache();
     return updatedSettings;
 };
 

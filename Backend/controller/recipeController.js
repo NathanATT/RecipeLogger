@@ -42,7 +42,7 @@ module.exports = {
             }
             res.status(200).json(costDetails);
         } catch (error) {
-            res.status(500).json({ message: 'Error calculating recipe cost.', error: error.message });
+            res.status(error.statusCode || 500).json({ message: 'Error calculating recipe cost.', error: error.message });
         }
     },
     updateRecipe: async (req, res) => {

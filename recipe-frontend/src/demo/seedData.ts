@@ -14,10 +14,12 @@ export function buildSeedData(): DemoDB {
       _id: newId(),
       key: 'global',
       customToGramConversions: { cup: 250, tbsp: 15, tsp: 5 },
+      defaultProfitMargin: 30,
+      miscCostPercent: 30,
     },
   };
 
-  const ingredientNames: [string, string][] = [
+  const ingredientNames: [string, string, ('ingredient' | 'packaging')?][] = [
     ['all-purpose flour', 'Plain wheat flour'],
     ['granulated sugar', 'White sugar'],
     ['brown sugar', 'Light brown sugar'],
@@ -28,15 +30,19 @@ export function buildSeedData(): DemoDB {
     ['salt', 'Fine sea salt'],
     ['vanilla extract', ''],
     ['chocolate chips', 'Semi-sweet'],
+    ['cardboard box', 'Takeaway box, one per order', 'packaging'],
+    ['paper bag', 'Small kraft bag', 'packaging'],
+    ['cake box', '10-inch cake box with window', 'packaging'],
   ];
   const id: Record<string, string> = {};
-  for (const [name, description] of ingredientNames) {
+  for (const [name, description, category = 'ingredient'] of ingredientNames) {
     const _id = newId();
     id[name] = _id;
     db.ingredients.push({
       _id,
       name,
       description: description || undefined,
+      category,
       latestPricePerGram: 0,
       createdAt: ts,
       updatedAt: ts,
@@ -59,6 +65,10 @@ export function buildSeedData(): DemoDB {
     ['eggs', 600, 'g', 4.49, 10],
     ['all-purpose flour', 2.5, 'kg', 3.99, 5],
     ['whole milk', 1000, 'g', 1.69, 2],
+    // Packaging is bought by the piece
+    ['cardboard box', 50, 'pcs', 50, 20],
+    ['paper bag', 100, 'pcs', 12, 20],
+    ['cake box', 10, 'pcs', 15, 20],
   ];
   for (const [name, quantityPurchased, purchaseUnit, price, ago] of purchases) {
     applyPurchase(db, {
@@ -97,6 +107,7 @@ export function buildSeedData(): DemoDB {
           line('unsalted butter', 3, 'tbsp'),
         ],
       },
+      { groupName: 'Packaging', ingredients: [line('cardboard box', 4, 'pcs')] },
     ]),
     recipe('Chocolate Chip Cookies', 'Chewy cookies, about 24 pieces', 24, [
       {
@@ -118,6 +129,7 @@ export function buildSeedData(): DemoDB {
         ],
       },
       { groupName: 'Mix-ins', ingredients: [line('chocolate chips', 340, 'g')] },
+      { groupName: 'Packaging', ingredients: [line('paper bag', 4, 'pcs')] },
     ]),
     recipe('Vanilla Sponge Cake', 'Simple one-bowl sponge', 8, [
       {
@@ -132,6 +144,7 @@ export function buildSeedData(): DemoDB {
           line('whole milk', 2, 'tbsp'),
         ],
       },
+      { groupName: 'Packaging', ingredients: [line('cake box', 1, 'pcs')] },
     ])
   );
 

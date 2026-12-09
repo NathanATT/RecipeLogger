@@ -47,6 +47,25 @@ const convertToGrams = async (amount, unit) => {
     }
 };
 
+/**
+ * Converts an amount to the unit an item is priced in: grams for ingredients,
+ * pieces for packaging (packaging amounts are counts whatever unit is written).
+ */
+const convertToPricingUnits = async (amount, unit, category) => {
+    if (category === 'packaging') {
+        return Number(amount);
+    }
+    return convertToGrams(amount, unit);
+};
+
+// Drop the cached settings so a settings change applies straight away.
+const clearSettingsCache = () => {
+    globalSettings = null;
+    lastFetched = 0;
+};
+
 module.exports = {
   convertToGrams,
+  convertToPricingUnits,
+  clearSettingsCache,
 };
