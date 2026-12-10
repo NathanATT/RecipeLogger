@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import * as api from "../api/apiService";
 import type { Ingredient, IngredientCategory } from "../types";
 import LogPurchaseModal from "../components/LogPurchaseModal";
+import { apiErrorMessage } from "../utils/utilities";
 import "./IngredientsPage.css";
 import {
   LuPlus,
@@ -208,7 +209,7 @@ const IngredientsPage: React.FC = () => {
       handleCloseModals();
       fetchIngredients();
     } catch (err) {
-      setError("Failed to save ingredient.");
+      setError(apiErrorMessage(err, "Failed to save ingredient."));
       console.error("Error saving ingredient:", err);
     }
   };
@@ -223,7 +224,7 @@ const IngredientsPage: React.FC = () => {
         await api.deleteIngredient(ingredientId);
         fetchIngredients();
       } catch (err) {
-        alert("Failed to delete ingredient.");
+        alert(apiErrorMessage(err, "Failed to delete ingredient."));
         console.error("Error deleting ingredient:", err);
       }
     }

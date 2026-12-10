@@ -4,6 +4,7 @@ import * as api from '../api/apiService';
 import * as validationService from '../services/validationService';
 import type { Ingredient } from '../types';
 import { LuX, LuDollarSign, LuSave } from 'react-icons/lu';
+import { apiErrorMessage } from '../utils/utilities';
 // import './LogPurchaseModal.css'; 
 
 
@@ -81,7 +82,7 @@ const LogPurchaseModal: React.FC<LogPurchaseModalProps> = ({
       onSuccess(); 
       onClose();   
     } catch (err) {
-      setError("Failed to log purchase.");
+      setError(apiErrorMessage(err, "Failed to log purchase."));
       console.error("Error logging purchase:", err);
     } finally {
       setIsSubmitting(false);

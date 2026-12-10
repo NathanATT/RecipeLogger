@@ -9,6 +9,18 @@ class AppError extends Error {
     }
 }
 
+const SORTABLE_FIELDS = ['purchaseDate', 'price', 'quantityPurchased', 'purchaseUnit', 'createdAt', 'ingredientId.name'];
+
+// Match user text literally inside a regex.
+const escapeRegExp = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Parse a date filter or purchase date, rejecting junk with a 400 instead of a crash.
+const toDate = (value, label) => {
+    const date = new Date(value);
+    if (isNaN(date.getTime())) throw new AppError(`${label} is not a valid date.`, 400);
+    return date;
+};
+
 
 // Function to find all purchases
 const findAllPurchases = async () => {
@@ -39,7 +51,7 @@ const findAndManagePurchases = async (query) => {
 
     if (search) {
         const ingredients = await Ingredient.find({
-        name: { $regex: search, $options: "i" },
+        name: { $regex: escapeRegExp(search), $options: "i" },
         }).select("_id");
 
         const ingredientIds = ingredients.map((ing) => ing._id);
@@ -57,41 +69,64 @@ const findAndManagePurchases = async (query) => {
 
     if (startDate || endDate) {
         filter.purchaseDate = {};
-        if (startDate) filter.purchaseDate.$gte = new Date(startDate);
-        if (endDate) filter.purchaseDate.$lte = new Date(endDate);
+        if (startDate) filter.purchaseDate.$gte = toDate(startDate, 'Start date');
+        if (endDate) {
+            // A bare YYYY-MM-DD end date means "up to the end of that day".
+            const end = /^\d{4}-\d{2}-\d{2}$/.test(String(endDate)) ? `${endDate}T23:59:59.999Z` : endDate;
+            filter.purchaseDate.$lte = toDate(end, 'End date');
+        }
     }
 
-    const sortOptions = {};
-    if (sortBy === "ingredientId.name") {
-        sortOptions["purchaseDate"] = order === "asc" ? 1 : -1;
+    const direction = order === "asc" ? 1 : -1;
+    const sortField = SORTABLE_FIELDS.includes(sortBy) ? sortBy : "purchaseDate";
+
+    const pageNum = Math.max(parseInt(page, 10) || 1, 1);
+    const limitNum = Math.min(Math.max(parseInt(limit, 10) || 10, 1), 500);
+    const skip = (pageNum - 1) * limitNum;
+
+    let purchases;
+    if (sortField === "ingredientId.name") {
+        // The name lives on the ingredient, so join it in before sorting.
+        purchases = await Purchase.aggregate([
+            { $match: filter },
+            { $lookup: { from: Ingredient.collection.name, localField: "ingredientId", foreignField: "_id", as: "ingredientId" } },
+            { $unwind: { path: "$ingredientId", preserveNullAndEmptyArrays: true } },
+            { $addFields: { _sortName: { $toLower: { $ifNull: ["$ingredientId.name", ""] } } } },
+            { $sort: { _sortName: direction, purchaseDate: -1, _id: 1 } },
+            { $skip: skip },
+            { $limit: limitNum },
+            { $project: { _sortName: 0, "ingredientId.description": 0, "ingredientId.category": 0,
+                "ingredientId.latestPricePerGram": 0, "ingredientId.lastUpdated": 0,
+                "ingredientId.createdAt": 0, "ingredientId.updatedAt": 0, "ingredientId.__v": 0 } },
+        ]);
     } else {
-        sortOptions[sortBy] = order === "asc" ? 1 : -1;
+        purchases = await Purchase.find(filter)
+            .populate("ingredientId", "name")
+            .sort({ [sortField]: direction, _id: 1 })
+            .skip(skip)
+            .limit(limitNum)
+            .lean(); // Use .lean() for faster read-only queries
     }
-
-    const skip = (parseInt(page, 10) - 1) * parseInt(limit, 10);
-
-    const purchases = await Purchase.find(filter)
-        .populate("ingredientId", "name")
-        .sort(sortOptions)
-        .skip(skip)
-        .limit(parseInt(limit, 10))
-        .lean(); // Use .lean() for faster read-only queries
 
     const totalPurchases = await Purchase.countDocuments(filter);
 
     return {
         purchases,
-        totalPages: Math.ceil(totalPurchases / limit),
-        currentPage: parseInt(page, 10),
+        totalPages: Math.ceil(totalPurchases / limitNum),
+        currentPage: pageNum,
     };
 };
 
 
 const createPurchaseAndUpdateIngredient = async (purchaseData) => {
-    const { ingredientId, quantityPurchased, purchaseUnit, price } = purchaseData;
-    if (!ingredientId || !quantityPurchased || !purchaseUnit || !price) {
+    const { ingredientId, quantityPurchased, purchaseUnit, price, purchaseDate } = purchaseData || {};
+    if (!ingredientId || !quantityPurchased || !purchaseUnit || price === undefined || price === null || price === '') {
         throw new AppError('All fields are required', 400);
     }
+    if (!(Number(quantityPurchased) > 0) || !(Number(price) >= 0)) {
+        throw new AppError('Quantity and price must be positive numbers.', 400);
+    }
+    if (purchaseDate) toDate(purchaseDate, 'Purchase date');
 
     const ingredient = await Ingredient.findById(ingredientId);
     if (!ingredient) {

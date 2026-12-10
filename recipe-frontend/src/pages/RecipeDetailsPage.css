@@ -438,3 +438,13 @@
 .link-button:hover {
   text-decoration: underline;
 }
+
+.recipe-instructions {
+  margin-top: 1.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+}
+.recipe-instructions p {
+  margin: 0.5rem 0 0;
+  white-space: pre-wrap;
+}

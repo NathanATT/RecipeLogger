@@ -6,7 +6,7 @@ import LogPurchaseModal from '../components/LogPurchaseModal';
 import { useDebounce } from '../hooks/useDebounce';
 import './PurchasesPage.css';
 import { LuArrowUpDown, LuArrowUp, LuArrowDown, LuPlus, LuSearch, LuCalendar, LuShoppingCart, LuChevronLeft, LuChevronRight } from 'react-icons/lu';
-import { formatNumberWithCommas } from '../utils/utilities';
+import { formatNumberWithCommas, localDayBoundary } from '../utils/utilities';
 
 
 const PurchasesPage: React.FC = () => {
@@ -68,8 +68,9 @@ const PurchasesPage: React.FC = () => {
           sortBy: queryParams.sortBy,
           order: queryParams.order,
           search: debouncedSearchTerm,
-          startDate: queryParams.startDate,
-          endDate: queryParams.endDate
+          // Send whole local days, so the "To" date includes purchases made that day.
+          startDate: queryParams.startDate ? localDayBoundary(queryParams.startDate, 'start') : '',
+          endDate: queryParams.endDate ? localDayBoundary(queryParams.endDate, 'end') : ''
         };
         
         // Clean up the object to not send empty parameters to the API
@@ -122,11 +123,23 @@ const PurchasesPage: React.FC = () => {
 
   
   const refetchPurchases = async () => {
-      setIsLoading(true);
-      const params = { ...queryParams, search: debouncedSearchTerm };
+    setIsLoading(true);
+    setError(null);
+    try {
+      const params: PurchaseQueryParams = {
+        ...queryParams,
+        search: debouncedSearchTerm || undefined,
+        startDate: queryParams.startDate ? localDayBoundary(queryParams.startDate, 'start') : undefined,
+        endDate: queryParams.endDate ? localDayBoundary(queryParams.endDate, 'end') : undefined,
+      };
       const response = await api.getPurchases(params);
       setData(response.data);
+    } catch (err) {
+      setError("Failed to load purchases. Please try again.");
+      console.error(err);
+    } finally {
       setIsLoading(false);
+    }
   };
 
   const handleFilterChange = (e: React.ChangeEvent<HTMLInputElement>) => {

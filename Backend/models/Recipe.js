@@ -46,11 +46,10 @@ const recipeSchema = new Schema({
     type: String,
     trim: true
   },
-// can be stuff for later not rly wanna trouble myself rn
-//   instructions: {
-//     type: String,
-//     required: true
-//   },
+  instructions: {
+    type: String,
+    trim: true
+  },
   servings: {
     type: Number
   },

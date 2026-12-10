@@ -114,7 +114,10 @@ const RecipeDetailPage: React.FC = () => {
   const totalProfit = revenue - totalCost;
   const profitPerServing = desiredServings > 0 ? totalProfit / desiredServings : 0;
 
-  const unpriced = (baseCost?.ingredientCosts ?? []).filter((c) => !c.hasPrice).map((c) => c.name);
+  const unconvertible = (baseCost?.ingredientCosts ?? []).filter((c) => c.unitError);
+  const unpriced = (baseCost?.ingredientCosts ?? [])
+    .filter((c) => !c.hasPrice && !c.unitError)
+    .map((c) => c.name);
 
   const renderLine = ({ ingredient, cost }: Line, key: React.Key) => (
     <li key={key}>
@@ -122,8 +125,11 @@ const RecipeDetailPage: React.FC = () => {
       <span className="ing-amount mono">
         {+(ingredient.amount * scalingFactor).toFixed(2)} {ingredient.unit}
       </span>
-      <span className={`ing-cost mono ${cost?.hasPrice ? '' : 'missing'}`}>
-        {cost?.hasPrice ? formatMoney(cost.cost * scalingFactor) : 'No price'}
+      <span
+        className={`ing-cost mono ${cost?.hasPrice ? '' : 'missing'}`}
+        title={cost?.unitError}
+      >
+        {cost?.unitError ? 'Unknown unit' : cost?.hasPrice ? formatMoney(cost.cost * scalingFactor) : 'No price'}
       </span>
     </li>
   );
@@ -195,11 +201,28 @@ const RecipeDetailPage: React.FC = () => {
               </p>
             )}
           </div>
+          {recipe.instructions && (
+            <div className="recipe-instructions">
+              <h3 className="section-title">Instructions</h3>
+              <p>{recipe.instructions}</p>
+            </div>
+          )}
         </section>
 
         {/* --- Right Column: Price analysis --- */}
         <section className="card card-padded">
           <h2 className="card-title"><LuCalculator /> Price Analysis</h2>
+
+          {unconvertible.length > 0 && (
+            <div className="price-warning">
+              <LuTriangleAlert />
+              <span>
+                {unconvertible.map((c) => `${c.name} (${c.unit})`).join(', ')}{' '}
+                {unconvertible.length === 1 ? 'uses a unit' : 'use units'} that can't be turned into grams, so{' '}
+                {unconvertible.length === 1 ? 'it counts' : 'they count'} as $0. Add the unit under Settings, then reload.
+              </span>
+            </div>
+          )}
 
           {unpriced.length > 0 && (
             <div className="price-warning">

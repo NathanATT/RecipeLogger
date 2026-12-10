@@ -27,5 +27,10 @@ export const sellingPriceFor = (cost: number, marginPercent: number) => {
   return cost / (1 - margin);
 };
 
-export const formatMoney = (value: number) =>
-  `$${(Number.isFinite(value) ? value : 0).toFixed(2).replace(/\B(?<!\.\d*)(?=(\d{3})+(?!\d))/g, ',')}`;
+export const formatMoney = (value: number) => {
+  const n = Number.isFinite(value) ? value : 0;
+  // Round first so -0.001 doesn't print as "-$0.00".
+  const fixed = Math.abs(n).toFixed(2);
+  const sign = n < 0 && Number(fixed) !== 0 ? '-' : '';
+  return `${sign}$${fixed.replace(/\B(?<!\.\d*)(?=(\d{3})+(?!\d))/g, ',')}`;
+};

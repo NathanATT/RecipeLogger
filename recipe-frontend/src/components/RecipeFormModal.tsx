@@ -7,6 +7,7 @@ import { transformIngredientsToText } from '../utils/recipeTransformer';
 import SearchableReferenceTable from './SearchableReferenceTable';
 import * as validationService from '../services/validationService';
 import { LuX, LuSave } from 'react-icons/lu';
+import { apiErrorMessage } from '../utils/utilities';
 import './RecipeFormModal.css';
 
 interface RecipeFormModalProps {
@@ -108,6 +109,30 @@ const RecipeFormModal: React.FC<RecipeFormModalProps> = ({
       return;
     }
 
+    // Catch units the cost calculator can't convert before they're saved.
+    // Packaging is counted, so any unit is fine there.
+    try {
+      const validUnits = await validationService.getValidUnits();
+      let inPackaging = false;
+      const unknown = new Set<string>();
+      for (const item of parsedItems) {
+        if (item.isGroupHeader) {
+          inPackaging = /^packag/i.test(item.name.trim());
+        } else if (!inPackaging && !validUnits.has(item.unit.toLowerCase())) {
+          unknown.add(item.unit);
+        }
+      }
+      if (unknown.size > 0) {
+        const list = [...unknown].map((u) => `'${u}'`).join(', ');
+        setError(`Unknown unit ${list}. Use a unit from the list on the right, or add it under Settings > Unit conversions.`);
+        setIsSubmitting(false);
+        return;
+      }
+    } catch (err) {
+      // If the unit list can't be loaded, let the server decide.
+      console.error("Could not check units:", err);
+    }
+
     const payload: CreateRecipeFromTextPayload = {
       recipeName: formState.recipeName,
       description: formState.description,
@@ -130,7 +155,7 @@ const RecipeFormModal: React.FC<RecipeFormModalProps> = ({
       onSuccess();
       onClose();
     } catch (err) {
-      setError("Failed to save recipe.");
+      setError(apiErrorMessage(err, "Failed to save recipe."));
       console.error("Error saving recipe:", err);
     } finally {
       setIsSubmitting(false);
