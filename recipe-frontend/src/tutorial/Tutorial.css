@@ -1,0 +1,229 @@
+/* First-launch walkthrough */
+.tutorial-overlay {
+  z-index: 2000;
+  backdrop-filter: blur(1.5px);
+}
+
+.tutorial-card {
+  max-width: 560px;
+  padding: 2rem 2rem 1.5rem;
+  outline: none;
+}
+
+.tutorial-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+  padding-right: 2.5rem;
+}
+
+.tutorial-icon {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-size: 1.4rem;
+  background: var(--green-soft);
+  color: var(--green-dark);
+}
+
+.tutorial-icon.orange {
+  background: var(--orange-soft);
+  color: var(--orange-dark);
+}
+
+.tutorial-eyebrow {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 0.2rem;
+}
+
+.tutorial-card h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.tutorial-body {
+  color: var(--text);
+  font-size: 0.93rem;
+  min-height: 210px;
+  animation: tutorial-slide 0.2s ease;
+}
+
+.tutorial-body p {
+  margin: 0 0 0.85rem;
+}
+
+.tutorial-body code {
+  padding: 0.1rem 0.35rem;
+  border-radius: 6px;
+  background: var(--surface-muted);
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+
+.tutorial-muted {
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.tutorial-tips,
+.tutorial-flow {
+  margin: 0 0 0.85rem;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.tutorial-tips li {
+  position: relative;
+  padding-left: 1.4rem;
+}
+
+.tutorial-tips li::before {
+  content: '';
+  position: absolute;
+  left: 0.3rem;
+  top: 0.55em;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+}
+
+.tutorial-flow {
+  counter-reset: tutorial-flow;
+}
+
+.tutorial-flow li {
+  counter-increment: tutorial-flow;
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0.6rem 0.85rem;
+  border-radius: var(--radius-sm);
+  background: var(--green-softer);
+}
+
+.tutorial-flow li::before {
+  content: counter(tutorial-flow);
+  flex-shrink: 0;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: var(--green);
+  color: #fff;
+}
+
+.tutorial-example {
+  margin: 0 0 0.85rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  color: var(--ink);
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.83rem;
+  line-height: 1.55;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.tutorial-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+}
+
+.tutorial-dots {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.tutorial-dots button {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: var(--border);
+  cursor: pointer;
+  transition: width 0.2s ease, background-color 0.2s ease;
+}
+
+.tutorial-dots button:hover {
+  background: var(--faint);
+}
+
+.tutorial-dots button.active {
+  width: 22px;
+  background: var(--green);
+}
+
+.tutorial-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+@keyframes tutorial-slide {
+  from { opacity: 0; transform: translateX(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 520px) {
+  .tutorial-card {
+    padding: 1.5rem 1.25rem 1.25rem;
+  }
+
+  .tutorial-body {
+    min-height: 0;
+  }
+
+  .tutorial-footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .tutorial-dots {
+    justify-content: center;
+  }
+
+  .tutorial-actions .btn {
+    flex: 1;
+  }
+}
+
+/* Settings: replay card */
+.tutorial-settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.tutorial-settings-row .settings-description {
+  margin: 0;
+}
+
+.tutorial-settings-card {
+  margin-top: 1.5rem;
+}
