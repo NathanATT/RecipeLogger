@@ -2,7 +2,8 @@ import React, { useState, useEffect} from 'react';
 import type { FormEvent } from 'react'
 import * as api from '../api/apiService';
 import './SettingsPage.css'; 
-import { LuSave, LuPlus, LuTrash2, LuSettings, LuPercent } from 'react-icons/lu';
+import { LuSave, LuPlus, LuTrash2, LuSettings, LuPercent, LuGraduationCap, LuPlay } from 'react-icons/lu';
+import { useTutorial } from '../tutorial/TutorialContext';
 import { withPricingDefaults, MAX_PROFIT_MARGIN } from '../utils/pricing';
 
 // Use a more convenient array format for state management in the UI
@@ -18,6 +19,7 @@ const SettingsPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const { openTutorial } = useTutorial();
 
   useEffect(() => {
     const fetchSettings = async () => {
@@ -219,6 +221,18 @@ const SettingsPage: React.FC = () => {
         </div>
       </section>
       </form>
+
+      <section className="card card-padded settings-card tutorial-settings-card">
+        <h2 className="card-title"><LuGraduationCap /> Tutorial</h2>
+        <div className="tutorial-settings-row">
+          <p className="settings-description">
+            A quick walkthrough of adding ingredients, logging purchases and creating recipes.
+          </p>
+          <button type="button" className="btn btn-soft" onClick={openTutorial}>
+            <LuPlay /> Replay tutorial
+          </button>
+        </div>
+      </section>
     </div>
   );
 };
