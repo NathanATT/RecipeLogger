@@ -160,7 +160,7 @@ return (
           <h1>Purchases</h1>
           <p className="page-subtitle">Track ingredient purchases and price history</p>
         </div>
-        <button className="btn btn-primary" onClick={handleOpenPurchaseModal}>
+        <button className="btn btn-primary" data-tour="log-purchase" onClick={handleOpenPurchaseModal}>
           <LuPlus /> Log Purchase
         </button>
       </header>

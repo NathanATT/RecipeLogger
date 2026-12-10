@@ -13,8 +13,17 @@ import {
   LuChefHat,
   LuCalculator,
   LuSettings,
+  LuFilter,
+  LuPackagePlus,
+  LuEye,
+  LuUsers,
+  LuGraduationCap,
 } from 'react-icons/lu';
+import * as api from '../api/apiService';
 import './Tutorial.css';
+
+/** Special route: the details page of the first recipe, looked up when the step opens. */
+const FIRST_RECIPE = 'first-recipe';
 
 interface TutorialStep {
   icon: IconType;
@@ -22,8 +31,10 @@ interface TutorialStep {
   eyebrow: string;
   title: string;
   body: ReactNode;
-  /** Page shown behind the card while this step is open. */
-  route?: string;
+  /** Page shown while this step is open. */
+  route: string;
+  /** `data-tour` value of the element to spotlight. Without one the card is centred. */
+  target?: string;
   tone?: 'green' | 'orange';
 }
 
@@ -44,60 +55,88 @@ const steps: TutorialStep[] = [
           <li><strong>Purchases</strong> record what you paid, so each ingredient gets a price.</li>
           <li><strong>Recipes</strong> combine them and show cost, price and profit.</li>
         </ol>
-        <p className="tutorial-muted">This takes about a minute. You can reopen it any time from Settings.</p>
+        <p className="tutorial-muted">
+          We'll highlight what to click on each page. You can reopen this any time from Settings.
+        </p>
       </>
     ),
   },
   {
     icon: LuLeaf,
-    eyebrow: 'Ingredients page',
-    title: 'Add your ingredients and packaging',
+    eyebrow: 'Ingredients',
+    title: 'Add an ingredient',
     route: '/ingredients',
+    target: 'add-ingredient',
     body: (
       <>
         <p>
-          Click <strong>Add Ingredient</strong> and give it a name. Set the type to <strong>Packaging</strong> for
-          boxes, bags and labels, which are priced per piece instead of per gram.
+          Click <strong>Add Ingredient</strong>, type a name, and choose its type: <strong>Ingredient</strong> for food,
+          or <strong>Packaging</strong> for boxes, bags and labels.
         </p>
-        <ul className="tutorial-tips">
-          <li>Use the <strong>All / Ingredients / Packaging</strong> tabs and the search box to find items.</li>
-          <li>The price column shows the latest price per gram, or per piece for packaging.</li>
-          <li>You don't have to add everything up front: new names in a recipe are added here automatically.</li>
-        </ul>
+        <p className="tutorial-muted">
+          No need to add everything now: any new name you use in a recipe is added here for you.
+        </p>
       </>
     ),
   },
   {
+    icon: LuFilter,
+    eyebrow: 'Ingredients',
+    title: 'Switch between ingredients and packaging',
+    route: '/ingredients',
+    target: 'category-tabs',
+    body: (
+      <p>
+        Use these tabs to show everything, just ingredients, or just packaging. Ingredients are priced per gram and
+        packaging per piece.
+      </p>
+    ),
+  },
+  {
+    icon: LuPackagePlus,
+    eyebrow: 'Ingredients',
+    title: 'Log a price from any row',
+    route: '/ingredients',
+    target: 'row-log-purchase',
+    tone: 'orange',
+    body: (
+      <p>
+        This button on each row logs a purchase for that item. Its price column then updates to the latest price you
+        paid.
+      </p>
+    ),
+  },
+  {
     icon: LuShoppingCart,
-    eyebrow: 'Purchases page',
+    eyebrow: 'Purchases',
     title: 'Log what you buy',
     route: '/purchases',
+    target: 'log-purchase',
     tone: 'orange',
     body: (
       <>
         <p>
-          Each time you shop, click <strong>Log Purchase</strong> and enter the item, the total price paid, and the
-          quantity and unit, for example <em>$4.50 for 2 kg of flour</em>.
+          After shopping, click <strong>Log Purchase</strong> and enter the item, the total you paid, and the quantity,
+          e.g. <em>$4.50 for 2 kg of flour</em>.
         </p>
         <ul className="tutorial-tips">
           <li>Packaging is logged by the piece (<code>pcs</code>), e.g. $12 for 50 boxes.</li>
-          <li>Your most recent purchase sets the ingredient's price, and older ones stay here as price history.</li>
-          <li>You can also log a purchase straight from an ingredient's row on the Ingredients page.</li>
+          <li>Your latest purchase sets the price. Older ones stay below as history.</li>
         </ul>
       </>
     ),
   },
   {
     icon: LuChefHat,
-    eyebrow: 'Recipes page',
+    eyebrow: 'Recipes',
     title: 'Create a recipe',
     route: '/',
+    target: 'new-recipe',
     body: (
       <>
         <p>
-          Click <strong>New Recipe</strong>, add a name and servings, then type or paste the ingredients, one per line
-          as <code>name amount unit</code>. Start a section with a dash, and put boxes and bags under{' '}
-          <code>- Packaging</code>.
+          Click <strong>New Recipe</strong>, add a name and servings, then list ingredients one per line as{' '}
+          <code>name amount unit</code>. Start a section with a dash:
         </p>
         <pre className="tutorial-example" aria-label="Example ingredient list">
 {`- Dough
@@ -107,60 +146,100 @@ yeast 10 g
 - Packaging
 cardboard box 1 pcs`}
         </pre>
-        <p className="tutorial-muted">
-          The sidebar in the form lists the ingredient names and units the app already knows.
-        </p>
       </>
+    ),
+  },
+  {
+    icon: LuEye,
+    eyebrow: 'Recipes',
+    title: 'Open a recipe',
+    route: '/',
+    target: 'view-details',
+    body: (
+      <p>
+        Click <strong>View Details</strong> on any recipe to see what every line costs and what to sell it for.
+      </p>
+    ),
+  },
+  {
+    icon: LuUsers,
+    eyebrow: 'Recipe details',
+    title: 'Scale the batch',
+    route: FIRST_RECIPE,
+    target: 'servings',
+    body: (
+      <p>
+        Change the servings to make a bigger or smaller batch. Amounts and costs update straight away. Lines marked{' '}
+        <strong>No price</strong> need a purchase logged.
+      </p>
     ),
   },
   {
     icon: LuCalculator,
     eyebrow: 'Recipe details',
-    title: 'Check costs and set your price',
-    route: '/',
+    title: 'Set your profit margin',
+    route: FIRST_RECIPE,
+    target: 'margin-slider',
     tone: 'orange',
     body: (
       <>
         <p>
-          Open a recipe with <strong>View Details</strong> to see the cost of every line and the price analysis.
+          Drag the slider to choose how much of the price is profit. The selling price and profit per serving update as
+          you drag.
         </p>
-        <ul className="tutorial-tips">
-          <li>Change the servings to scale the whole batch up or down.</li>
-          <li>
-            Total cost is ingredients, plus a <strong>misc cost</strong> for overheads like gas and labour, plus
-            packaging.
-          </li>
-          <li>
-            Drag the <strong>profit margin</strong> slider to see the selling price and profit per serving update
-            live.
-          </li>
-          <li>A warning lists any ingredient with no purchase logged yet, since it counts as $0.</li>
-        </ul>
+        <p className="tutorial-muted">
+          Total cost is ingredients, plus a misc cost for overheads like gas and labour, plus packaging.
+        </p>
       </>
     ),
   },
   {
     icon: LuSettings,
-    eyebrow: 'Settings page',
-    title: 'Fine-tune your defaults',
+    eyebrow: 'Settings',
+    title: 'Set your defaults',
     route: '/settings',
+    target: 'pricing-settings',
     body: (
-      <>
-        <ul className="tutorial-tips">
-          <li>Set the <strong>default profit margin</strong> every recipe's slider starts at.</li>
-          <li>Set the <strong>misc cost</strong> percentage added on top of ingredient cost.</li>
-          <li>
-            Add <strong>custom conversions</strong> for units like <code>cup</code> or <code>tbsp</code>, so the app
-            knows how many grams they weigh.
-          </li>
-        </ul>
-        <p className="tutorial-muted">
-          You can replay this tutorial from the Tutorial card at the bottom of Settings.
-        </p>
-      </>
+      <p>
+        Choose the <strong>default profit margin</strong> every recipe starts at and the <strong>misc cost</strong>{' '}
+        percentage. Below this you can add units like <code>cup</code> and how many grams they weigh.
+      </p>
     ),
   },
+  {
+    icon: LuGraduationCap,
+    eyebrow: 'Settings',
+    title: "You're all set",
+    route: '/settings',
+    target: 'replay-tutorial',
+    body: <p>Come back here and click <strong>Replay tutorial</strong> whenever you want a refresher.</p>,
+  },
 ];
+
+type Rect = { top: number; left: number; width: number; height: number };
+
+/** How long to wait for a page to render the highlighted element before centring the card instead. */
+const TARGET_TIMEOUT_MS = 2500;
+const SPOT_PADDING = 6;
+const GAP = 14;
+const EDGE = 12;
+
+const sameRect = (a: Rect | null, b: Rect | null) =>
+  a === b ||
+  (!!a && !!b && Math.abs(a.top - b.top) < 0.5 && Math.abs(a.left - b.left) < 0.5 &&
+    Math.abs(a.width - b.width) < 0.5 && Math.abs(a.height - b.height) < 0.5);
+
+/** Where the card goes relative to the highlighted element: below, above, or pinned to the bottom. */
+function placeCard(rect: Rect, card: { width: number; height: number }) {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const left = Math.min(Math.max(rect.left + rect.width / 2 - card.width / 2, EDGE), vw - card.width - EDGE);
+  const below = rect.top + rect.height + SPOT_PADDING + GAP;
+  if (below + card.height + EDGE <= vh) return { top: below, left };
+  const above = rect.top - SPOT_PADDING - GAP - card.height;
+  if (above >= EDGE) return { top: above, left };
+  return { top: vh - card.height - EDGE, left };
+}
 
 interface TutorialProps {
   onClose: () => void;
@@ -168,20 +247,106 @@ interface TutorialProps {
 
 const Tutorial: React.FC<TutorialProps> = ({ onClose }) => {
   const [index, setIndex] = useState(0);
+  const [rect, setRect] = useState<Rect | null>(null);
+  const [cardSize, setCardSize] = useState<{ width: number; height: number } | null>(null);
+  const [targetMissing, setTargetMissing] = useState(false);
   const navigate = useNavigate();
-  const dialogRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const firstRecipePath = useRef<string | null>(null);
   const step = steps[index];
   const isFirst = index === 0;
   const isLast = index === steps.length - 1;
 
-  // Show the page each step talks about behind the card.
+  // Show the page each step talks about.
   useEffect(() => {
-    if (step.route) navigate(step.route);
+    let cancelled = false;
+    const go = async () => {
+      let path = step.route;
+      if (path === FIRST_RECIPE) {
+        if (!firstRecipePath.current) {
+          try {
+            const { data } = await api.getRecipes();
+            firstRecipePath.current = data.length ? `/recipe/${data[0]._id}` : '/';
+          } catch {
+            firstRecipePath.current = '/';
+          }
+        }
+        path = firstRecipePath.current;
+      }
+      if (!cancelled) navigate(path);
+    };
+    go();
+    return () => {
+      cancelled = true;
+    };
   }, [step.route, navigate]);
 
-  // Keep keyboard focus on the dialog as it changes step.
+  // Follow the highlighted element every frame: it may appear late (pages load data),
+  // move (scrolling, resizing) or never appear (e.g. no recipes yet).
   useEffect(() => {
-    dialogRef.current?.focus();
+    setRect(null);
+    setTargetMissing(false);
+    if (!step.target) return;
+
+    const selector = `[data-tour="${step.target}"]`;
+    const startedAt = performance.now();
+    let scrolled = false;
+    let last: Rect | null = null;
+    let frame = 0;
+
+    const tick = () => {
+      const el = document.querySelector<HTMLElement>(selector);
+      const box = el?.getBoundingClientRect();
+      if (el && box && box.width > 0) {
+        if (!scrolled) {
+          scrolled = true;
+          // Bring it into view inside any sideways-scrolling container (e.g. wide tables on phones),
+          // then scroll the page so the card fits underneath it where possible.
+          el.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'auto' });
+          const placed = el.getBoundingClientRect();
+          const header = document.querySelector('.top-nav')?.getBoundingClientRect().bottom ?? 0;
+          const cardHeight = cardRef.current?.offsetHeight ?? 260;
+          const fitsBelow = placed.bottom + SPOT_PADDING + GAP + cardHeight + EDGE <= window.innerHeight;
+          if (placed.top < header + EDGE || !fitsBelow) {
+            window.scrollBy({ top: placed.top - header - 24, behavior: 'auto' });
+          }
+          frame = requestAnimationFrame(tick);
+          return;
+        }
+        const next = { top: box.top, left: box.left, width: box.width, height: box.height };
+        if (!sameRect(last, next)) {
+          last = next;
+          setRect(next);
+        }
+      } else if (last) {
+        last = null;
+        setRect(null);
+      } else if (performance.now() - startedAt > TARGET_TIMEOUT_MS) {
+        setTargetMissing(true);
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [step.target, index]);
+
+  // Measure the card so it can sit next to the highlight without going off screen.
+  useEffect(() => {
+    const card = cardRef.current;
+    if (!card) return;
+    const measure = () => {
+      const next = { width: card.offsetWidth, height: card.offsetHeight };
+      setCardSize((prev) => (prev && prev.width === next.width && prev.height === next.height ? prev : next));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, []);
+
+  // Keep keyboard focus on the card as it changes step.
+  useEffect(() => {
+    cardRef.current?.focus({ preventScroll: true });
   }, [index]);
 
   const goTo = useCallback((i: number) => setIndex(Math.max(0, Math.min(steps.length - 1, i))), []);
@@ -206,13 +371,33 @@ const Tutorial: React.FC<TutorialProps> = ({ onClose }) => {
     };
   }, [onClose]);
 
+  const spotlit = !!step.target && !!rect;
+  const centred = !step.target || targetMissing;
+  // While a page is still loading its highlighted element, keep the card out of sight.
+  const waiting = !spotlit && !centred;
+  const cardPosition = spotlit && rect && cardSize ? placeCard(rect, cardSize) : null;
+
   const Icon = step.icon;
 
   return (
-    <div className="modal-overlay tutorial-overlay">
+    <div className={`tutorial-layer ${spotlit ? 'spotlit' : 'dimmed'}`}>
+      {spotlit && rect && (
+        <div
+          className="tutorial-spotlight"
+          aria-hidden="true"
+          style={{
+            top: rect.top - SPOT_PADDING,
+            left: rect.left - SPOT_PADDING,
+            width: rect.width + SPOT_PADDING * 2,
+            height: rect.height + SPOT_PADDING * 2,
+          }}
+        />
+      )}
+
       <div
-        ref={dialogRef}
-        className="modal-content tutorial-card"
+        ref={cardRef}
+        className={`tutorial-card ${cardPosition ? 'anchored' : 'centred'} ${waiting ? 'waiting' : ''}`}
+        style={cardPosition ? { top: cardPosition.top, left: cardPosition.left } : undefined}
         role="dialog"
         aria-modal="true"
         aria-labelledby="tutorial-title"
@@ -228,7 +413,7 @@ const Tutorial: React.FC<TutorialProps> = ({ onClose }) => {
           </span>
           <div>
             <span className="tutorial-eyebrow">
-              {step.eyebrow} · Step {index + 1} of {steps.length}
+              {step.eyebrow} · {index + 1} of {steps.length}
             </span>
             <h2 id="tutorial-title">{step.title}</h2>
           </div>
@@ -236,6 +421,13 @@ const Tutorial: React.FC<TutorialProps> = ({ onClose }) => {
 
         <div className="tutorial-body" key={index}>
           {step.body}
+          {step.target && targetMissing && (
+            <p className="tutorial-muted">
+              {step.route === FIRST_RECIPE || step.target === 'view-details'
+                ? 'Create a recipe first to see this part.'
+                : "We couldn't find this on the page yet, but it works the same way."}
+            </p>
+          )}
         </div>
 
         <div className="tutorial-footer">

@@ -239,7 +239,7 @@ const IngredientsPage: React.FC = () => {
           <h1>Ingredients</h1>
           <p className="page-subtitle">Manage your ingredients and packaging, and track prices</p>
         </div>
-        <button className="btn btn-primary" onClick={() => handleOpenModal("create")}>
+        <button className="btn btn-primary" data-tour="add-ingredient" onClick={() => handleOpenModal("create")}>
           <LuPlus /> {categoryFilter === "packaging" ? "Add Packaging" : "Add Ingredient"}
         </button>
       </header>
@@ -256,7 +256,7 @@ const IngredientsPage: React.FC = () => {
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
-        <div className="segmented" role="tablist" aria-label="Filter by type">
+        <div className="segmented" role="tablist" aria-label="Filter by type" data-tour="category-tabs">
           {([
             ["all", "All"],
             ["ingredient", "Ingredients"],
@@ -305,7 +305,7 @@ const IngredientsPage: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                filteredAndSortedIngredients.map((ing) => (
+                filteredAndSortedIngredients.map((ing, rowIndex) => (
                   <tr key={ing._id}>
                     <td>
                       <div className="cell-with-icon">
@@ -333,7 +333,7 @@ const IngredientsPage: React.FC = () => {
                     </td>
                     <td>
                       <div className="cell-actions">
-                        <button className="icon-button" onClick={() => handleOpenPurchaseModal(ing)} title="Log New Purchase" aria-label={`Log purchase of ${ing.name}`}>
+                        <button className="icon-button" data-tour={rowIndex === 0 ? "row-log-purchase" : undefined} onClick={() => handleOpenPurchaseModal(ing)} title="Log New Purchase" aria-label={`Log purchase of ${ing.name}`}>
                           <LuPackagePlus />
                         </button>
                         <button className="icon-button" onClick={() => handleOpenModal("edit", ing)} title="Edit Ingredient" aria-label={`Edit ${ing.name}`}>

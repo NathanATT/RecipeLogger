@@ -148,7 +148,7 @@ const RecipeDetailPage: React.FC = () => {
         <section className="card card-padded">
           <div className="panel-heading">
             <h2 className="card-title"><LuListChecks /> Scaled Ingredients</h2>
-            <div className="scaling-controls">
+            <div className="scaling-controls" data-tour="servings">
               <label htmlFor="servings">Servings</label>
               <input
                 id="servings"
@@ -238,7 +238,7 @@ const RecipeDetailPage: React.FC = () => {
             </tfoot>
           </table>
 
-          <div className="margin-control">
+          <div className="margin-control" data-tour="margin-slider">
             <div className="margin-label-row">
               <label htmlFor="profitMargin">Profit margin</label>
               <strong>{profitMargin}%</strong>

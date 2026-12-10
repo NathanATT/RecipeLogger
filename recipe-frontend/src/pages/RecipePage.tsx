@@ -99,7 +99,7 @@ const RecipesPage: React.FC = () => {
         <div className="recipes-hero-text">
           <h1>Your Recipes</h1>
           <p>Create, manage, and cost your recipes with ease</p>
-          <button className="btn btn-primary" onClick={() => handleOpenFormModal()}>
+          <button className="btn btn-primary" data-tour="new-recipe" onClick={() => handleOpenFormModal()}>
             <LuPlus /> New Recipe
           </button>
         </div>
@@ -115,7 +115,7 @@ const RecipesPage: React.FC = () => {
         </div>
       ) : (
         <div className="recipe-grid">
-          {recipes.map(recipe => (
+          {recipes.map((recipe, index) => (
             <article key={recipe._id} className="recipe-card">
               <span className="icon-tile lg"><LuChefHat /></span>
               <h3>{recipe.recipeName}</h3>
@@ -124,7 +124,7 @@ const RecipesPage: React.FC = () => {
                 <p className="recipe-card-meta"><LuUsers /> {recipe.servings} servings</p>
               ) : null}
               <div className="card-actions">
-                <Link to={`/recipe/${recipe._id}`} className="btn btn-soft btn-sm">
+                <Link to={`/recipe/${recipe._id}`} className="btn btn-soft btn-sm" data-tour={index === 0 ? "view-details" : undefined}>
                   <LuEye /> View Details
                 </Link>
                 <div className="card-icon-actions">
