@@ -36,9 +36,19 @@ interface TutorialStep {
   /** `data-tour` value of the element to spotlight. Without one the card is centred. */
   target?: string;
   tone?: 'green' | 'orange';
+  /**
+   * Only show this step when the data it points at exists (or, for the `no*`
+   * values, when it doesn't), so the tour works on an empty database too.
+   */
+  when?: 'hasIngredients' | 'hasRecipes' | 'noRecipes';
 }
 
-const steps: TutorialStep[] = [
+interface DataFlags {
+  hasIngredients: boolean;
+  hasRecipes: boolean;
+}
+
+const allSteps: TutorialStep[] = [
   {
     icon: LuUtensilsCrossed,
     eyebrow: 'Welcome',
@@ -99,6 +109,7 @@ const steps: TutorialStep[] = [
     route: '/ingredients',
     target: 'row-log-purchase',
     tone: 'orange',
+    when: 'hasIngredients',
     body: (
       <p>
         This button on each row logs a purchase for that item. Its price column then updates to the latest price you
@@ -155,6 +166,7 @@ cardboard box 1 pcs`}
     title: 'Open a recipe',
     route: '/',
     target: 'view-details',
+    when: 'hasRecipes',
     body: (
       <p>
         Click <strong>View Details</strong> on any recipe to see what every line costs and what to sell it for.
@@ -167,6 +179,7 @@ cardboard box 1 pcs`}
     title: 'Scale the batch',
     route: FIRST_RECIPE,
     target: 'servings',
+    when: 'hasRecipes',
     body: (
       <p>
         Change the servings to make a bigger or smaller batch. Amounts and costs update straight away. Lines marked{' '}
@@ -181,6 +194,7 @@ cardboard box 1 pcs`}
     route: FIRST_RECIPE,
     target: 'margin-slider',
     tone: 'orange',
+    when: 'hasRecipes',
     body: (
       <>
         <p>
@@ -190,6 +204,25 @@ cardboard box 1 pcs`}
         <p className="tutorial-muted">
           Total cost is ingredients, plus a misc cost for overheads like gas and labour, plus packaging.
         </p>
+      </>
+    ),
+  },
+  {
+    icon: LuCalculator,
+    eyebrow: 'Recipe details',
+    title: 'See costs and set your price',
+    route: '/',
+    when: 'noRecipes',
+    body: (
+      <>
+        <p>
+          Once you've saved a recipe, click <strong>View Details</strong> on it to see what every line costs.
+        </p>
+        <ul className="tutorial-tips">
+          <li>Change the <strong>servings</strong> to scale the batch. Amounts and costs update straight away.</li>
+          <li>Drag the <strong>profit margin</strong> slider to get a selling price and profit per serving.</li>
+          <li>Lines marked <strong>No price</strong> need a purchase logged.</li>
+        </ul>
       </>
     ),
   },
@@ -215,6 +248,24 @@ cardboard box 1 pcs`}
     body: <p>Come back here and click <strong>Replay tutorial</strong> whenever you want a refresher.</p>,
   },
 ];
+
+const visibleSteps = (flags: DataFlags | null) =>
+  allSteps.filter((s) => {
+    if (!s.when) return true;
+    // Until we know what data exists, assume none: never point at something missing.
+    if (s.when === 'hasIngredients') return !!flags?.hasIngredients;
+    if (s.when === 'hasRecipes') return !!flags?.hasRecipes;
+    return !flags?.hasRecipes;
+  });
+
+/** Which data the tour can point at. Errors count as "none". */
+async function loadDataFlags(): Promise<DataFlags> {
+  const [ingredients, recipes] = await Promise.allSettled([api.getIngredients(), api.getRecipes()]);
+  return {
+    hasIngredients: ingredients.status === 'fulfilled' && ingredients.value.data.length > 0,
+    hasRecipes: recipes.status === 'fulfilled' && recipes.value.data.length > 0,
+  };
+}
 
 type Rect = { top: number; left: number; width: number; height: number };
 
@@ -247,15 +298,40 @@ interface TutorialProps {
 
 const Tutorial: React.FC<TutorialProps> = ({ onClose }) => {
   const [index, setIndex] = useState(0);
+  const [flags, setFlags] = useState<DataFlags | null>(null);
   const [rect, setRect] = useState<Rect | null>(null);
   const [cardSize, setCardSize] = useState<{ width: number; height: number } | null>(null);
   const [targetMissing, setTargetMissing] = useState(false);
   const navigate = useNavigate();
   const cardRef = useRef<HTMLDivElement>(null);
   const firstRecipePath = useRef<string | null>(null);
-  const step = steps[index];
-  const isFirst = index === 0;
-  const isLast = index === steps.length - 1;
+  const steps = visibleSteps(flags);
+  const current = Math.min(index, steps.length - 1);
+  const step = steps[current];
+  const isFirst = current === 0;
+  const isLast = current === steps.length - 1;
+
+  // Find out what data exists, and check again on each step in case some was just added.
+  // When the list of steps changes, stay on the same step.
+  const flagsRef = useRef<DataFlags | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    loadDataFlags().then((next) => {
+      const prev = flagsRef.current;
+      if (cancelled || (prev && prev.hasIngredients === next.hasIngredients && prev.hasRecipes === next.hasRecipes)) {
+        return;
+      }
+      const currentTitle = visibleSteps(prev)[index]?.title;
+      flagsRef.current = next;
+      if (next.hasRecipes !== prev?.hasRecipes) firstRecipePath.current = null;
+      setFlags(next);
+      const newIndex = visibleSteps(next).findIndex((s) => s.title === currentTitle);
+      if (newIndex >= 0 && newIndex !== index) setIndex(newIndex);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [index]);
 
   // Show the page each step talks about.
   useEffect(() => {
@@ -349,7 +425,8 @@ const Tutorial: React.FC<TutorialProps> = ({ onClose }) => {
     cardRef.current?.focus({ preventScroll: true });
   }, [index]);
 
-  const goTo = useCallback((i: number) => setIndex(Math.max(0, Math.min(steps.length - 1, i))), []);
+  const stepCount = steps.length;
+  const goTo = useCallback((i: number) => setIndex(Math.max(0, Math.min(stepCount - 1, i))), [stepCount]);
 
   const finish = useCallback(() => {
     onClose();
@@ -359,17 +436,20 @@ const Tutorial: React.FC<TutorialProps> = ({ onClose }) => {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
-      else if (e.key === 'ArrowRight') setIndex((i) => Math.min(steps.length - 1, i + 1));
+      else if (e.key === 'ArrowRight') setIndex((i) => Math.min(stepCount - 1, i + 1));
       else if (e.key === 'ArrowLeft') setIndex((i) => Math.max(0, i - 1));
     };
     document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [onClose, stepCount]);
+
+  useEffect(() => {
     const { overflow } = document.body.style;
     document.body.style.overflow = 'hidden';
     return () => {
-      document.removeEventListener('keydown', onKeyDown);
       document.body.style.overflow = overflow;
     };
-  }, [onClose]);
+  }, []);
 
   const spotlit = !!step.target && !!rect;
   const centred = !step.target || targetMissing;
@@ -413,7 +493,7 @@ const Tutorial: React.FC<TutorialProps> = ({ onClose }) => {
           </span>
           <div>
             <span className="tutorial-eyebrow">
-              {step.eyebrow} · {index + 1} of {steps.length}
+              {step.eyebrow} · {current + 1} of {steps.length}
             </span>
             <h2 id="tutorial-title">{step.title}</h2>
           </div>
@@ -437,9 +517,9 @@ const Tutorial: React.FC<TutorialProps> = ({ onClose }) => {
                 key={s.title}
                 type="button"
                 role="tab"
-                aria-selected={i === index}
+                aria-selected={i === current}
                 aria-label={`Step ${i + 1}: ${s.title}`}
-                className={i === index ? 'active' : ''}
+                className={i === current ? 'active' : ''}
                 onClick={() => goTo(i)}
               />
             ))}
@@ -451,7 +531,7 @@ const Tutorial: React.FC<TutorialProps> = ({ onClose }) => {
                 Skip
               </button>
             ) : (
-              <button type="button" className="btn btn-outline" onClick={() => goTo(index - 1)}>
+              <button type="button" className="btn btn-outline" onClick={() => goTo(current - 1)}>
                 <LuArrowLeft /> Back
               </button>
             )}
@@ -460,7 +540,7 @@ const Tutorial: React.FC<TutorialProps> = ({ onClose }) => {
                 <LuCheck /> Start cooking
               </button>
             ) : (
-              <button type="button" className="btn btn-primary" onClick={() => goTo(index + 1)}>
+              <button type="button" className="btn btn-primary" onClick={() => goTo(current + 1)}>
                 {isFirst ? 'Show me around' : 'Next'} <LuArrowRight />
               </button>
             )}
