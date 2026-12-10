@@ -116,14 +116,17 @@ const calculateRecipeCost = async (recipeId) => {
         if (!masterIngredient) throw new AppError(`Data for ingredient '${recipeIngredient.ingredientName}' not found.`, 404);
 
         const category = masterIngredient.category || 'ingredient';
-        let units;
+        // One line with a unit we can't convert shouldn't break the whole
+        // recipe: cost it at $0 and tell the UI which unit needs a conversion.
+        let units = 0;
+        let unitError;
         try {
             units = await convertToPricingUnits(recipeIngredient.amount, recipeIngredient.unit, category);
         } catch (error) {
-            throw new AppError(`Could not calculate cost for ${masterIngredient.name}: ${error.message}`, 400);
+            unitError = `Unknown unit '${recipeIngredient.unit}'. Add it under Settings > Unit conversions.`;
         }
 
-        const cost = units * (masterIngredient.latestPricePerGram || 0);
+        const cost = unitError ? 0 : units * (masterIngredient.latestPricePerGram || 0);
         if (category === 'packaging') packagingTotal += cost;
         else ingredientTotal += cost;
 
@@ -137,7 +140,8 @@ const calculateRecipeCost = async (recipeId) => {
             amount: recipeIngredient.amount,
             unit: recipeIngredient.unit,
             pricePerUnit: masterIngredient.latestPricePerGram || 0,
-            hasPrice: (masterIngredient.latestPricePerGram || 0) > 0,
+            hasPrice: (masterIngredient.latestPricePerGram || 0) > 0 && !unitError,
+            unitError,
             cost,
         });
     }

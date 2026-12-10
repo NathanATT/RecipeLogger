@@ -5,6 +5,8 @@ import './SettingsPage.css';
 import { LuSave, LuPlus, LuTrash2, LuSettings, LuPercent, LuGraduationCap, LuPlay } from 'react-icons/lu';
 import { useTutorial } from '../tutorial/TutorialContext';
 import { withPricingDefaults, MAX_PROFIT_MARGIN } from '../utils/pricing';
+import { clearValidUnitsCache } from '../services/validationService';
+import { apiErrorMessage } from '../utils/utilities';
 
 // Use a more convenient array format for state management in the UI
 type ConversionRule = {
@@ -98,10 +100,11 @@ const SettingsPage: React.FC = () => {
         defaultProfitMargin: margin,
         miscCostPercent: misc,
       });
+      clearValidUnitsCache();
       setSuccessMessage("Settings saved successfully!");
       setTimeout(() => setSuccessMessage(null), 3000);
     } catch (err) {
-      setError("Failed to save settings. Please try again.");
+      setError(apiErrorMessage(err, "Failed to save settings. Please try again."));
       console.error(err);
     }
   };

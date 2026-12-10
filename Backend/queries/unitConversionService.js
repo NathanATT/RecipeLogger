@@ -3,7 +3,8 @@ const ConversionSetting = require('../models/conversionSetting');
 
 let globalSettings = null;
 let lastFetched = 0;
-const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+// Short, so a settings change made on another serverless instance applies quickly.
+const CACHE_DURATION = 10 * 1000; // 10 seconds
 
 const getGlobalSettings = async () => {
     const now = Date.now();

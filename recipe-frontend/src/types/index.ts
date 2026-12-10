@@ -144,6 +144,8 @@ export interface IngredientCostLine {
     unit: string;
     pricePerUnit: number;
     hasPrice: boolean;
+    /** Set when the line's unit can't be converted, so it's costed at $0. */
+    unitError?: string;
     cost: number;
 }
 

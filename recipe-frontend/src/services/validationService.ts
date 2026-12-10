@@ -31,3 +31,7 @@ export const isUnitValid = async (unit: string): Promise<boolean> => {
   const allValidUnits = await getValidUnits();
   return allValidUnits.has(unit.toLowerCase());
 };
+/** Forget the cached units, e.g. after a custom conversion is added in Settings. */
+export const clearValidUnitsCache = () => {
+  validUnitsSet = null;
+};

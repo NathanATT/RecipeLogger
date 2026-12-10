@@ -36,6 +36,7 @@ export interface DemoRecipe {
   _id: string;
   recipeName: string;
   description?: string;
+  instructions?: string;
   servings?: number;
   ingredientGroups: { groupName: string; ingredients: DemoRecipeIngredient[] }[];
   createdAt: string;
@@ -266,6 +267,7 @@ function recipeFields(body: Record<string, unknown>) {
   const out: Partial<DemoRecipe> = {};
   if (typeof body.recipeName === 'string') out.recipeName = body.recipeName.trim();
   if (typeof body.description === 'string') out.description = body.description;
+  if (typeof body.instructions === 'string') out.instructions = body.instructions;
   if (body.servings !== undefined && body.servings !== null && body.servings !== '') {
     out.servings = Number(body.servings);
   }
@@ -369,6 +371,7 @@ function handle(method: string, path: string, query: Query, body: Record<string,
         _id: newId(),
         recipeName: fields.recipeName,
         description: fields.description,
+        instructions: fields.instructions,
         servings: fields.servings,
         ingredientGroups: groups,
         createdAt: ts,
@@ -394,17 +397,16 @@ function handle(method: string, path: string, query: Query, body: Record<string,
               error: `Data for ingredient '${ri.ingredientName}' not found.`,
             });
           }
-          let units: number;
+          // An unknown unit costs the line at $0 instead of failing the whole recipe.
+          let units = 0;
+          let unitError: string | undefined;
           try {
             units = convertToPricingUnits(ri.amount, ri.unit, master.category, data.settings);
-          } catch (e) {
-            throw new HttpError(400, {
-              message: 'Error calculating recipe cost.',
-              error: `Could not calculate cost for ${master.name}: ${(e as Error).message}`,
-            });
+          } catch {
+            unitError = `Unknown unit '${ri.unit}'. Add it under Settings > Unit conversions.`;
           }
           const pricePerUnit = master.latestPricePerGram || 0;
-          const cost = units * pricePerUnit;
+          const cost = unitError ? 0 : units * pricePerUnit;
           if (master.category === 'packaging') packagingTotal += cost;
           else ingredientTotal += cost;
           ingredientCosts.push({
@@ -417,7 +419,8 @@ function handle(method: string, path: string, query: Query, body: Record<string,
             amount: ri.amount,
             unit: ri.unit,
             pricePerUnit,
-            hasPrice: pricePerUnit > 0,
+            hasPrice: pricePerUnit > 0 && !unitError,
+            unitError,
             cost,
           });
         });

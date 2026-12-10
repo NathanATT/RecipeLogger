@@ -28,14 +28,10 @@ const RecipesPage: React.FC = () => {
 
   
   // -------- Data Fetching --------
-  useEffect(() => { loadData(); }, []);
   const loadData = async () => {
     try {
       setIsLoading(true);
-      const [recipesRes] = await Promise.all([
-        api.getRecipes(),
-        api.getIngredients()
-      ]);
+      const recipesRes = await api.getRecipes();
       setRecipes(recipesRes.data);
       setError(null);
     } catch (err) {
@@ -53,8 +49,8 @@ const RecipesPage: React.FC = () => {
   };
 
   const handleOpenCostModal = async (recipeId: string) => {
-      const response = await api.getRecipeCost(recipeId);
-      setModal({ mode: 'cost', data: response.data });
+    const response = await api.getRecipeCost(recipeId);
+    setModal({ mode: 'cost', data: response.data });
   };
   
   const handleCloseModal = () => {
@@ -77,8 +73,7 @@ const RecipesPage: React.FC = () => {
   const handleCalculateCost = async (recipeId: string) => {
     setError(null);
     try {
-      //const response = await api.getRecipeCost(recipeId);
-      handleOpenCostModal(recipeId);
+      await handleOpenCostModal(recipeId);
     } catch (err) {
       const apiError = err as ApiError;
       setError(apiError.response?.data?.message || 'Failed to calculate recipe cost.');
@@ -89,7 +84,7 @@ const RecipesPage: React.FC = () => {
   
   // Extra loading and errors
   if (isLoading) return <div className="loading-spinner">Loading recipes...</div>;
-  if (error && !modal.mode) return <div className="error-message page-error">{error}</div>;
+  if (error && !modal.mode && recipes.length === 0) return <div className="error-message page-error">{error}</div>;
 
   const costData = modal.mode === 'cost' && modal.data && 'totalCost' in modal.data ? modal.data : null;
 
