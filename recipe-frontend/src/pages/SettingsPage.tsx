@@ -123,7 +123,7 @@ const SettingsPage: React.FC = () => {
         <p className="settings-description">
           Used in every recipe's price analysis. Misc cost covers overheads like gas, electricity and labour.
         </p>
-        <div className="form-row">
+        <div className="form-row" data-tour="pricing-settings">
           <div className="form-group">
             <label htmlFor="defaultProfitMargin">Default profit margin</label>
             <div className="input-with-suffix">
@@ -222,7 +222,7 @@ const SettingsPage: React.FC = () => {
       </section>
       </form>
 
-      <section className="card card-padded settings-card tutorial-settings-card">
+      <section className="card card-padded settings-card tutorial-settings-card" data-tour="replay-tutorial">
         <h2 className="card-title"><LuGraduationCap /> Tutorial</h2>
         <div className="tutorial-settings-row">
           <p className="settings-description">
